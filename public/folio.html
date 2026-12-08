@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formal Proof Folio · Formal Math Arena | math.verifytask.cn</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b4776'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='21' font-weight='700' fill='%23f6f2e7'%3E%E2%88%80%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Archival Formal Proof Folio tree visualization bound to live Formal Math Arena tracks (T0–T3) on math.verifytask.cn." />
+  <link rel="stylesheet" href="/static/folio.css?v=1" />
+</head>
+<body class="folio-page folio-surface">
+  <div class="folio-sheet">
+    <!-- Archival Header Bar matching Formal Proof Folio -->
+    <header class="folio-header">
+      <div class="folio-header-left">
+        <span class="folio-numeral" id="folio-numeral">FOLIO I</span>
+        <span class="folio-title-zh" id="folio-title">正在同步数学攻关赛道…</span>
+      </div>
+      <div class="folio-header-right">
+        <span class="folio-edition-tag" id="folio-edition">EKR(n,k,d) · LEAN 4.34.1 · FORMAL PROOF FOLIO</span>
+        <button class="folio-mini-link" id="folio-lang-btn" type="button" title="Switch language">EN</button>
+        <a class="folio-mini-link" href="/" title="Open full arena dashboard">看板 ↗</a>
+      </div>
+    </header>
+
+    <!-- Fine Golden Horizontal Rule with Hand-Drafted Crop Marks -->
+    <div class="folio-rule-wrap" aria-hidden="true">
+      <span class="folio-crop-mark left"></span>
+      <div class="folio-rule-line"></div>
+      <span class="folio-crop-mark right"></span>
+    </div>
+
+    <!-- Primary 2-Column Folio Canvas (Tree Canopy + Right Scale Marginalia) -->
+    <main class="folio-body">
+      <section class="folio-canvas-pane" aria-label="Formal Proof Tree Canvas">
+        <svg id="folio-svg" class="folio-svg" role="img" aria-label="Formal Math Proof Tree"></svg>
+      </section>
+      <aside class="folio-sidebar" id="folio-sidebar" aria-label="Track Proof Scale & Node Inspector"></aside>
+    </main>
+
+    <!-- Bottom Golden Rule Progress Indicator & Track Selector -->
+    <footer class="folio-bottom-rule">
+      <div class="folio-progress-track" id="folio-progress-track" title="Click to switch track">
+        <div class="folio-progress-bg"></div>
+        <div class="folio-progress-fill" id="folio-progress-fill" style="width: 20%;"></div>
+        <div class="folio-progress-dot" id="folio-progress-dot" style="left: 20%;"></div>
+      </div>
+      <nav class="folio-track-strip" id="folio-track-strip" aria-label="Math Arena Tracks"></nav>
+      <span class="folio-bottom-caption" id="folio-bottom-caption">LIVE · /api/arena</span>
+    </footer>
+  </div>
+
+  <!-- Signature Subtle Blue Edge Tab for Quick Next-Track Cycling -->
+  <button class="folio-edge-next" id="folio-next-track" type="button" title="Next track (→)" aria-label="Next track">‹</button>
+
+  <!-- Floating Archival Tooltip -->
+  <div class="folio-tooltip" id="folio-tooltip" role="tooltip" aria-hidden="true">
+    <div class="folio-tooltip-head" id="folio-tt-head"></div>
+    <div class="folio-tooltip-body" id="folio-tt-body"></div>
+  </div>
+
+  <script src="/static/folio-renderer.js?v=1"></script>
+  <script src="/static/folio-page.js?v=1"></script>
+</body>
+</html>

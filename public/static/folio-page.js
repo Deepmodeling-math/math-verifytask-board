@@ -1,0 +1,252 @@
+(() => {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  const state = {
+    lang: params.get('lang') || localStorage.getItem('math_arena_lang') || 'zh',
+    data: null,
+    activeTrack: params.get('track') || 't0-ekr',
+    selectedId: params.get('node') || null,
+    hoverId: null,
+  };
+
+  function getActorMap() {
+    const map = {};
+    for (const a of (state.data && state.data.actors) || []) {
+      map[a.id] = a;
+    }
+    return map;
+  }
+
+  function showTooltip(ev, head, body) {
+    const tt = document.getElementById('folio-tooltip');
+    const hEl = document.getElementById('folio-tt-head');
+    const bEl = document.getElementById('folio-tt-body');
+    if (!tt || !hEl || !bEl) return;
+    hEl.textContent = head || '';
+    bEl.textContent = body || '';
+    tt.classList.add('visible');
+    tt.setAttribute('aria-hidden', 'false');
+    const pad = 14;
+    const x = Math.min(window.innerWidth - tt.offsetWidth - 12, ev.clientX + pad);
+    const y = Math.min(window.innerHeight - tt.offsetHeight - 12, ev.clientY + pad);
+    tt.style.left = `${Math.max(10, x)}px`;
+    tt.style.top = `${Math.max(10, y)}px`;
+  }
+
+  function hideTooltip() {
+    const tt = document.getElementById('folio-tooltip');
+    if (!tt) return;
+    tt.classList.remove('visible');
+    tt.setAttribute('aria-hidden', 'true');
+  }
+
+  function updateUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('track', state.activeTrack);
+    if (state.selectedId) url.searchParams.set('node', state.selectedId);
+    else url.searchParams.delete('node');
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  function renderTrackStrip() {
+    const strip = document.getElementById('folio-track-strip');
+    const tracks = (state.data && state.data.tracks) || [];
+    if (!strip) return;
+    strip.innerHTML = '';
+    tracks.forEach((tr) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `folio-track-pill${tr.id === state.activeTrack ? ' active' : ''}`;
+      btn.textContent = `${tr.code} · ${tr.short_name || tr.id}`;
+      btn.addEventListener('click', () => {
+        state.activeTrack = tr.id;
+        state.selectedId = null;
+        state.hoverId = null;
+        updateUrl();
+        render();
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function render() {
+    if (!state.data || !window.MathFolioRenderer) return;
+    const tracks = state.data.tracks || [];
+    let idx = tracks.findIndex((t) => t.id === state.activeTrack || t.code.toLowerCase() === String(state.activeTrack).toLowerCase());
+    if (idx < 0) {
+      idx = 0;
+      if (tracks[0]) state.activeTrack = tracks[0].id;
+    }
+    const track = tracks[idx];
+    if (!track) return;
+
+    const meta = window.MathFolioRenderer.getTrackFolioMeta(track, idx);
+    document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+
+    const numEl = document.getElementById('folio-numeral');
+    const titleEl = document.getElementById('folio-title');
+    const edEl = document.getElementById('folio-edition');
+    const langBtn = document.getElementById('folio-lang-btn');
+
+    if (numEl) numEl.textContent = meta.numeral;
+    if (titleEl) {
+      titleEl.textContent =
+        state.lang === 'en'
+          ? track.title_en || meta.enTag
+          : `${track.title_zh || meta.zhTag}`;
+    }
+    const tcRaw = String(track.lean_toolchain || 'LEAN 4.34.1');
+    const tcLabel = tcRaw.includes('v4.')
+      ? `LEAN ${tcRaw.split('v').pop()}`
+      : tcRaw.includes('FWHT')
+      ? 'EXACT FWHT'
+      : tcRaw.toUpperCase();
+    if (edEl) edEl.textContent = `${meta.symbol} · ${tcLabel} · FORMAL PROOF FOLIO`;
+    if (langBtn) langBtn.textContent = state.lang === 'en' ? '中文' : 'EN';
+
+    renderTrackStrip();
+
+    const graph = track.graph || { nodes: [], edges: [], events: [] };
+    const actorMap = getActorMap();
+    const svg = document.getElementById('folio-svg');
+    const sidebar = document.getElementById('folio-sidebar');
+
+    window.MathFolioRenderer.renderFolioTree(svg, {
+      track,
+      graph,
+      snapshot: null,
+      selectedId: state.selectedId,
+      hoverId: state.hoverId,
+      filterActor: 'all',
+      actorMap,
+      lang: state.lang,
+      onSelectNode: (nid) => {
+        state.selectedId = nid === state.selectedId ? null : nid;
+        updateUrl();
+        render();
+      },
+      onHoverNode: (nid) => {
+        if (state.hoverId === nid) return;
+        state.hoverId = nid;
+        renderTreeOnly();
+      },
+      onShowTooltip: showTooltip,
+      onHideTooltip: hideTooltip,
+    });
+
+    window.MathFolioRenderer.renderFolioSidebar(sidebar, {
+      track,
+      graph,
+      snapshot: null,
+      selectedId: state.selectedId,
+      actorMap,
+      lang: state.lang,
+      dashboardHref: '/',
+      onSelectNode: (nid) => {
+        state.selectedId = nid;
+        updateUrl();
+        render();
+      },
+    });
+
+    // Update bottom golden rule progress bar (position reflects current folio track 1..N)
+    const pct = tracks.length > 1 ? ((idx + 1) / tracks.length) * 100 : 100;
+    const visualPct = Math.max(14, Math.min(92, pct * 0.78));
+    const fill = document.getElementById('folio-progress-fill');
+    const dot = document.getElementById('folio-progress-dot');
+    const cap = document.getElementById('folio-bottom-caption');
+    if (fill) fill.style.width = `${visualPct.toFixed(1)}%`;
+    if (dot) dot.style.left = `${visualPct.toFixed(1)}%`;
+    const ts = state.data.generated_at ? String(state.data.generated_at).slice(11, 16) + ' UTC' : 'LIVE';
+    if (cap) cap.textContent = `${track.code} (${idx + 1}/${tracks.length}) · LIVE ${ts}`;
+  }
+
+  function renderTreeOnly() {
+    if (!state.data || !window.MathFolioRenderer) return;
+    const tracks = state.data.tracks || [];
+    const track = tracks.find((t) => t.id === state.activeTrack) || tracks[0];
+    if (!track) return;
+    const svg = document.getElementById('folio-svg');
+    window.MathFolioRenderer.renderFolioTree(svg, {
+      track,
+      graph: track.graph || { nodes: [], edges: [], events: [] },
+      snapshot: null,
+      selectedId: state.selectedId,
+      hoverId: state.hoverId,
+      filterActor: 'all',
+      actorMap: getActorMap(),
+      lang: state.lang,
+      onSelectNode: (nid) => {
+        state.selectedId = nid === state.selectedId ? null : nid;
+        updateUrl();
+        render();
+      },
+      onHoverNode: (nid) => {
+        if (state.hoverId === nid) return;
+        state.hoverId = nid;
+        renderTreeOnly();
+      },
+      onShowTooltip: showTooltip,
+      onHideTooltip: hideTooltip,
+    });
+  }
+
+  function cycleTrack(delta) {
+    const tracks = (state.data && state.data.tracks) || [];
+    if (!tracks.length) return;
+    const idx = Math.max(0, tracks.findIndex((t) => t.id === state.activeTrack));
+    const next = (idx + delta + tracks.length) % tracks.length;
+    state.activeTrack = tracks[next].id;
+    state.selectedId = null;
+    state.hoverId = null;
+    updateUrl();
+    render();
+  }
+
+  async function loadArena() {
+    try {
+      const res = await fetch('/api/arena', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.data = await res.json();
+      render();
+    } catch (err) {
+      const titleEl = document.getElementById('folio-title');
+      if (titleEl) titleEl.textContent = `加载失败 (${err.message})`;
+      console.error('Folio loadArena error:', err);
+    }
+  }
+
+  document.getElementById('folio-lang-btn')?.addEventListener('click', () => {
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem('math_arena_lang', state.lang);
+    render();
+  });
+
+  document.getElementById('folio-next-track')?.addEventListener('click', () => cycleTrack(1));
+  document.getElementById('folio-progress-track')?.addEventListener('click', (ev) => {
+    const tracks = (state.data && state.data.tracks) || [];
+    if (!tracks.length) return;
+    const rect = ev.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(0.999, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+    const nextIdx = Math.min(tracks.length - 1, Math.floor(ratio * tracks.length));
+    state.activeTrack = tracks[nextIdx].id;
+    state.selectedId = null;
+    state.hoverId = null;
+    updateUrl();
+    render();
+  });
+
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowRight') cycleTrack(1);
+    else if (ev.key === 'ArrowLeft') cycleTrack(-1);
+    else if (ev.key === 'Escape' && state.selectedId) {
+      state.selectedId = null;
+      updateUrl();
+      render();
+    }
+  });
+
+  loadArena();
+  setInterval(loadArena, 45000);
+})();

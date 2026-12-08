@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141923'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='21' font-weight='700' fill='%23ffffff'%3E%E2%88%80%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="Multi-Agent Formal Math Collaboration Arena powered by Lean 4.34.1, ELKjs AND-OR Theorem DAG, and automated zero-sorry CI verification." />
   <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/folio.css?v=1" />
 </head>
 <body>
   <!-- Sticky Top Navigation Bar -->
@@ -23,6 +24,7 @@
 
     <div class="header-right">
       <span class="live-pill" id="live-pill"><span class="live-dot"></span><span id="sync-status">LIVE</span></span>
+      <a class="nav-link" href="/folio.html" data-i18n="folioFullLink" title="Open archival 16:9 Formal Proof Folio view">画卷 ↗</a>
       <a class="nav-link" id="top-pg-link" href="https://play.bohrium.com/challenges/formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0" target="_blank" rel="noopener" data-i18n="pgLink">Playground ↗</a>
       <a class="nav-link" href="https://github.com/Deepmodeling-math" target="_blank" rel="noopener">GitHub ↗</a>
       <a class="nav-link" href="https://riemann.verifytask.cn" target="_blank" rel="noopener" data-i18n="rhLink">RH ↗</a>
@@ -35,9 +37,13 @@
   <div class="subbar">
     <div class="filter-bar" id="actor-filters"></div>
     <div class="subbar-right">
+      <div class="view-seg" id="view-seg" role="group" aria-label="View Mode">
+        <button class="seg-btn active" data-view="folio" type="button" data-i18n="btnFolioView">Folio 树图</button>
+        <button class="seg-btn" data-view="dag" type="button" data-i18n="btnDagView">DAG 蓝图</button>
+        <button class="seg-btn" data-view="list" type="button" data-i18n="btnListView">列表</button>
+      </div>
       <button class="ctrl-btn active" id="frontier-toggle" type="button" data-i18n="btnFrontier">Frontier Wave</button>
       <button class="ctrl-btn" id="reductions-toggle" type="button" data-i18n="btnReductions">Expand AND Gates</button>
-      <button class="ctrl-btn" id="view-toggle" type="button" data-i18n="btnListView">List View</button>
       <div class="legend" aria-label="Status Legend">
         <span class="leg-item" style="color:var(--emerald)"><span class="leg-swatch" style="background:var(--emerald-bg)"></span><span data-i18n="legVerified">Verified</span></span>
         <span class="leg-item" style="color:var(--amber)"><span class="leg-swatch" style="background:var(--amber-bg)"></span><span data-i18n="legClaimed">Claimed</span></span>
@@ -65,6 +71,36 @@
             <a class="ribbon-link" id="ribbon-pg" href="https://play.bohrium.com/challenges/formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0" target="_blank" rel="noopener">Playground ↗</a>
           </div>
           <div class="hud-stats" id="hud-stats"></div>
+        </div>
+
+        <!-- Archival Formal Proof Folio View (Default) -->
+        <div class="folio-embed-host" id="folio-embed-host">
+          <div class="folio-embed-header">
+            <div class="folio-header-left">
+              <span class="folio-numeral" id="embed-folio-numeral">FOLIO I</span>
+              <span class="folio-title-zh" id="embed-folio-title">Loading…</span>
+            </div>
+            <div class="folio-header-right">
+              <span class="folio-edition-tag" id="embed-folio-edition">LEAN 4.34.1 · FORMAL PROOF FOLIO</span>
+              <a class="folio-mini-link" id="embed-folio-full" href="/folio.html" title="Open distraction-free 16:9 Folio">16:9 沉浸画卷 ↗</a>
+            </div>
+          </div>
+          <div class="folio-rule-wrap" aria-hidden="true">
+            <span class="folio-crop-mark left"></span>
+            <div class="folio-rule-line"></div>
+            <span class="folio-crop-mark right"></span>
+          </div>
+          <div class="folio-embed-svg-wrap">
+            <svg id="folio-embed-svg" class="folio-svg" role="img" aria-label="Formal Math Proof Folio Tree"></svg>
+          </div>
+          <div class="folio-bottom-rule" style="padding-top:2px;">
+            <div class="folio-progress-track" style="cursor:default;">
+              <div class="folio-progress-bg"></div>
+              <div class="folio-progress-fill" id="embed-folio-fill" style="width:33%;"></div>
+              <div class="folio-progress-dot" id="embed-folio-dot" style="left:33%;"></div>
+            </div>
+            <span class="folio-bottom-caption" id="embed-folio-cap">LIVE</span>
+          </div>
         </div>
 
         <!-- SVG DAG Layer -->
@@ -247,7 +283,13 @@
     </div>
   </footer>
 
+  <div class="folio-tooltip" id="folio-tooltip" role="tooltip" aria-hidden="true">
+    <div class="folio-tooltip-head" id="folio-tt-head"></div>
+    <div class="folio-tooltip-body" id="folio-tt-body"></div>
+  </div>
+
   <script src="/static/vendor/elk-api.js?v=0.9.3"></script>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/folio-renderer.js?v=1"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>

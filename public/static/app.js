@@ -4,14 +4,16 @@
   const I18N = {
     zh: {
       brandTitle: 'Formal Math Arena',
-      brandSub: 'BLUEPRINT DAG · LEAN 4.34.1 · 0 SORRY',
+      brandSub: 'FORMAL PROOF FOLIO · LEAN 4.34.1 · 0 SORRY',
+      folioFullLink: '画卷 ↗',
       pgLink: 'Playground ↗',
       rhLink: 'RH ↗',
       btnFrontier: '前沿波',
       btnReductions: '展开 AND 归约',
       btnCollapseRed: '折叠 AND 归约',
-      btnListView: '列表视图',
-      btnDagView: 'DAG 视图',
+      btnFolioView: 'Folio 树图',
+      btnListView: '列表',
+      btnDagView: 'DAG 蓝图',
       btnFit: '自适应居中',
       btnLive: '实时',
       btnAppendix: '榜单与审计 ↓',
@@ -87,14 +89,16 @@
     },
     en: {
       brandTitle: 'Formal Math Arena',
-      brandSub: 'BLUEPRINT DAG · LEAN 4.34.1 · 0 SORRY',
+      brandSub: 'FORMAL PROOF FOLIO · LEAN 4.34.1 · 0 SORRY',
+      folioFullLink: 'Folio ↗',
       pgLink: 'Playground ↗',
       rhLink: 'RH ↗',
       btnFrontier: 'Frontier Wave',
       btnReductions: 'Expand AND Gates',
       btnCollapseRed: 'Collapse AND Gates',
-      btnListView: 'List View',
-      btnDagView: 'DAG View',
+      btnFolioView: 'Folio Tree',
+      btnListView: 'List',
+      btnDagView: 'Blueprint DAG',
       btnFit: 'Fit View',
       btnLive: 'Live',
       btnAppendix: 'Leaderboard & Audit ↓',
@@ -176,18 +180,22 @@
   const SUB_H = 74;
   const GATE_SIZE = 56;
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialViewParam = urlParams.get('view');
+  const initialTrackParam = urlParams.get('track');
+
   const state = {
     lang: localStorage.getItem('math_arena_lang') || 'zh',
     theme: localStorage.getItem('math_arena_theme') || 'paper',
     data: null,
-    activeTrack: 't0-ekr',
+    activeTrack: initialTrackParam || 't0-ekr',
     selectedId: null,
     hoverId: null,
     filterActor: 'all', // 'all' | 'kind:agent' | 'kind:human' | actor_id
     frontierHighlight: true,
     expandAllReductions: true,
     collapsedReductionNodes: new Set(),
-    viewMode: 'dag', // 'dag' | 'list'
+    viewMode: initialViewParam === 'dag' || initialViewParam === 'list' || initialViewParam === 'folio' ? initialViewParam : 'folio',
     step: 0,
     isLiveStep: true,
     playing: false,
@@ -255,10 +263,34 @@
       const k = el.getAttribute('data-i18n');
       if (k) el.textContent = t(k);
     });
-    const vbtn = document.getElementById('view-toggle');
-    if (vbtn) vbtn.textContent = state.viewMode === 'dag' ? t('btnListView') : t('btnDagView');
+    document.querySelectorAll('#view-seg .seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === state.viewMode);
+    });
     const rbtn = document.getElementById('reductions-toggle');
     if (rbtn) rbtn.textContent = state.expandAllReductions ? t('btnCollapseRed') : t('btnReductions');
+  }
+
+  function showFolioTooltip(ev, head, body) {
+    const tt = document.getElementById('folio-tooltip');
+    const hEl = document.getElementById('folio-tt-head');
+    const bEl = document.getElementById('folio-tt-body');
+    if (!tt || !hEl || !bEl) return;
+    hEl.textContent = head || '';
+    bEl.textContent = body || '';
+    tt.classList.add('visible');
+    tt.setAttribute('aria-hidden', 'false');
+    const pad = 14;
+    const x = Math.min(window.innerWidth - tt.offsetWidth - 12, ev.clientX + pad);
+    const y = Math.min(window.innerHeight - tt.offsetHeight - 12, ev.clientY + pad);
+    tt.style.left = `${Math.max(10, x)}px`;
+    tt.style.top = `${Math.max(10, y)}px`;
+  }
+
+  function hideFolioTooltip() {
+    const tt = document.getElementById('folio-tooltip');
+    if (!tt) return;
+    tt.classList.remove('visible');
+    tt.setAttribute('aria-hidden', 'true');
   }
 
   function getActorMap() {
@@ -1036,6 +1068,120 @@
     slider.value = snap.step;
     document.getElementById('step-live').classList.toggle('active', snap.isLatest);
 
+    // View Mode Switching: Archival Folio Tree vs Blueprint DAG vs Fallback List
+    const wrapEl = document.getElementById('canvas-wrap');
+    const drawerEl = document.getElementById('drawer');
+    const folioHost = document.getElementById('folio-embed-host');
+    const dagSvg = document.getElementById('dag-svg');
+    const listEl = document.getElementById('fallback-list');
+    const hudTop = wrapEl ? wrapEl.querySelector('.canvas-hud-top') : null;
+    const hudCtrls = wrapEl ? wrapEl.querySelector('.hud-controls') : null;
+    const hudHint = wrapEl ? wrapEl.querySelector('.canvas-hint') : null;
+
+    if (state.viewMode === 'folio' && window.MathFolioRenderer) {
+      wrapEl?.classList.add('folio-mode');
+      drawerEl?.classList.add('folio-drawer');
+      folioHost?.classList.remove('hidden');
+      dagSvg?.classList.add('hidden');
+      listEl?.classList.add('hidden');
+      hudTop?.classList.add('hidden');
+      hudCtrls?.classList.add('hidden');
+      hudHint?.classList.add('hidden');
+
+      const trackIdx = Math.max(0, tracks.findIndex((x) => x.id === track.id));
+      const fMeta = window.MathFolioRenderer.getTrackFolioMeta(track, trackIdx);
+      const numEl = document.getElementById('embed-folio-numeral');
+      const titleEl = document.getElementById('embed-folio-title');
+      const edEl = document.getElementById('embed-folio-edition');
+      const fullLink = document.getElementById('embed-folio-full');
+      if (numEl) numEl.textContent = fMeta.numeral;
+      if (titleEl) titleEl.textContent = isZh ? track.title_zh : track.title_en;
+      const tcRaw = String(track.lean_toolchain || 'LEAN 4.34.1');
+      const tcLabel = tcRaw.includes('v4.')
+        ? `LEAN ${tcRaw.split('v').pop()}`
+        : tcRaw.includes('FWHT')
+        ? 'EXACT FWHT'
+        : tcRaw.toUpperCase();
+      if (edEl) edEl.textContent = `${fMeta.symbol} · ${tcLabel} · FORMAL PROOF FOLIO`;
+      if (fullLink) fullLink.href = `/folio.html?track=${encodeURIComponent(track.id)}`;
+
+      const fSvg = document.getElementById('folio-embed-svg');
+      window.MathFolioRenderer.renderFolioTree(fSvg, {
+        track,
+        graph,
+        snapshot: snap,
+        selectedId: state.selectedId,
+        hoverId: state.hoverId,
+        filterActor: state.filterActor,
+        actorMap,
+        lang: state.lang,
+        onSelectNode: (nid) => {
+          state.selectedId = nid === state.selectedId ? null : nid;
+          renderDagScene(false);
+        },
+        onHoverNode: (nid) => {
+          if (state.hoverId === nid) return;
+          state.hoverId = nid;
+          window.MathFolioRenderer.renderFolioTree(fSvg, {
+            track,
+            graph,
+            snapshot: snap,
+            selectedId: state.selectedId,
+            hoverId: state.hoverId,
+            filterActor: state.filterActor,
+            actorMap,
+            lang: state.lang,
+            onSelectNode: (id2) => {
+              state.selectedId = id2 === state.selectedId ? null : id2;
+              renderDagScene(false);
+            },
+            onHoverNode: (id2) => {
+              if (state.hoverId === id2) return;
+              state.hoverId = id2;
+              renderDagScene(false);
+            },
+            onShowTooltip: showFolioTooltip,
+            onHideTooltip: hideFolioTooltip,
+          });
+        },
+        onShowTooltip: showFolioTooltip,
+        onHideTooltip: hideFolioTooltip,
+      });
+
+      window.MathFolioRenderer.renderFolioSidebar(drawerEl, {
+        track,
+        graph,
+        snapshot: snap,
+        selectedId: state.selectedId,
+        actorMap,
+        lang: state.lang,
+        dashboardHref: null,
+        onSelectNode: (nid) => {
+          state.selectedId = nid;
+          renderDagScene(false);
+        },
+      });
+
+      const m = window.MathFolioRenderer.computeTrackMetrics(track, graph, snap);
+      const ratio = m.totalNodes > 0 ? m.verifiedCount / m.totalNodes : 0;
+      const visualPct = Math.max(12, Math.min(92, (ratio > 0 ? ratio : 0.18) * 78));
+      const fFill = document.getElementById('embed-folio-fill');
+      const fDot = document.getElementById('embed-folio-dot');
+      const fCap = document.getElementById('embed-folio-cap');
+      if (fFill) fFill.style.width = `${visualPct.toFixed(1)}%`;
+      if (fDot) fDot.style.left = `${visualPct.toFixed(1)}%`;
+      if (fCap) fCap.textContent = `${track.code} · ${m.verifiedCount}/${m.totalNodes} VERIFIED · ${m.earnedPoints}/${m.totalPoints} PT`;
+      return;
+    }
+
+    // Restore standard Blueprint DAG / List UI
+    wrapEl?.classList.remove('folio-mode');
+    drawerEl?.classList.remove('folio-drawer');
+    folioHost?.classList.add('hidden');
+    hudTop?.classList.remove('hidden');
+    hudCtrls?.classList.remove('hidden');
+    hudHint?.classList.remove('hidden');
+
     // Drawer & Fallback List
     renderDrawer(track, graph, snap, actorMap);
     renderFallbackList(track, graph, snap, actorMap);
@@ -1432,6 +1578,9 @@
       state.theme = state.theme === 'paper' ? 'dark' : 'paper';
       localStorage.setItem('math_arena_theme', state.theme);
       applyTheme();
+      if (state.data && state.viewMode === 'folio') {
+        renderDagScene(false);
+      }
     });
 
     document.getElementById('lang-toggle').addEventListener('click', () => {
@@ -1453,11 +1602,14 @@
       renderDagScene(true);
     });
 
-    document.getElementById('view-toggle').addEventListener('click', (e) => {
-      state.viewMode = state.viewMode === 'dag' ? 'list' : 'dag';
-      e.currentTarget.classList.toggle('active', state.viewMode === 'list');
-      applyStaticI18n();
-      renderDagScene(false);
+    document.querySelectorAll('#view-seg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextView = btn.getAttribute('data-view');
+        if (!nextView || nextView === state.viewMode) return;
+        state.viewMode = nextView;
+        applyStaticI18n();
+        renderDagScene(nextView === 'dag');
+      });
     });
 
     document.getElementById('play-btn').addEventListener('click', () => {
