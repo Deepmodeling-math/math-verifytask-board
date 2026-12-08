@@ -14,7 +14,25 @@
     activeTrack: params.get('track') || 't0-ekr',
     selectedId: params.get('node') || null,
     hoverId: null,
+    layoutMode: 'auto',
+    vp: null,
+    lastIsPortrait: typeof window !== 'undefined' && window.innerWidth < 700,
   };
+
+  function isMobileViewport() {
+    return typeof window !== 'undefined' && window.innerWidth <= 768;
+  }
+
+  function syncMobileSheet(open) {
+    const sb = document.getElementById('folio-sidebar');
+    const bd = document.getElementById('folio-sheet-backdrop');
+    const active = Boolean(open) && isMobileViewport();
+    if (sb) sb.classList.toggle('mobile-sheet-open', active);
+    if (bd) {
+      bd.classList.toggle('visible', active);
+      bd.setAttribute('aria-hidden', active ? 'false' : 'true');
+    }
+  }
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
@@ -87,6 +105,7 @@
 
   function render() {
     if (!state.data || !window.MathFolioRenderer) return;
+    const t0 = performance.now();
     const tracks = state.data.tracks || [];
     let idx = tracks.findIndex((t) => t.id === state.activeTrack || t.code.toLowerCase() === String(state.activeTrack).toLowerCase());
     if (idx < 0) {
@@ -133,7 +152,19 @@
     const graph = track.graph || { nodes: [], edges: [], events: [] };
     const actorMap = getActorMap();
     const svg = document.getElementById('folio-svg');
+    const pane = document.getElementById('folio-canvas-pane');
     const sidebar = document.getElementById('folio-sidebar');
+
+    if (pane && svg && window.MathFolioRenderer.attachFolioViewport) {
+      state.vp = window.MathFolioRenderer.attachFolioViewport(pane, svg);
+    }
+    const layoutBtn = document.getElementById('folio-f-layout');
+    if (layoutBtn) {
+      const curIsPortrait =
+        state.layoutMode === 'portrait' || (state.layoutMode !== 'landscape' && window.innerWidth < 700);
+      layoutBtn.textContent = curIsPortrait ? (state.lang === 'en' ? 'Wide' : '横版') : (state.lang === 'en' ? 'Tall' : '竖版');
+      layoutBtn.classList.toggle('active', !curIsPortrait);
+    }
 
     window.MathFolioRenderer.renderFolioTree(svg, {
       track,
@@ -144,6 +175,7 @@
       filterActor: 'all',
       actorMap,
       lang: state.lang,
+      layoutMode: state.layoutMode,
       onSelectNode: (nid) => {
         state.selectedId = nid === state.selectedId ? null : nid;
         updateUrl();
@@ -172,6 +204,7 @@
         render();
       },
     });
+    syncMobileSheet(Boolean(state.selectedId));
 
     // Update bottom golden rule progress bar (position reflects current folio track 1..N)
     const pct = tracks.length > 1 ? ((idx + 1) / tracks.length) * 100 : 100;
@@ -183,6 +216,9 @@
     if (dot) dot.style.left = `${visualPct.toFixed(1)}%`;
     const ts = state.data.generated_at ? String(state.data.generated_at).slice(11, 16) + ' UTC' : 'LIVE';
     if (cap) cap.textContent = `${track.code} (${idx + 1}/${tracks.length}) · LIVE ${ts}`;
+    if (window.__MATH_FIRST_RENDER_MS__ === undefined) {
+      window.__MATH_FIRST_RENDER_MS__ = Number((performance.now() - t0).toFixed(2));
+    }
   }
 
   function renderTreeOnly() {
@@ -200,6 +236,7 @@
       filterActor: 'all',
       actorMap: getActorMap(),
       lang: state.lang,
+      layoutMode: state.layoutMode,
       onSelectNode: (nid) => {
         state.selectedId = nid === state.selectedId ? null : nid;
         updateUrl();
@@ -274,6 +311,31 @@
     render();
   });
 
+  document.getElementById('folio-f-layout')?.addEventListener('click', () => {
+    const curIsPortrait =
+      state.layoutMode === 'portrait' || (state.layoutMode !== 'landscape' && window.innerWidth < 700);
+    state.layoutMode = curIsPortrait ? 'landscape' : 'portrait';
+    if (state.vp) state.vp.reset();
+    render();
+  });
+  document.getElementById('folio-f-zoom-in')?.addEventListener('click', () => state.vp && state.vp.zoomIn());
+  document.getElementById('folio-f-zoom-out')?.addEventListener('click', () => state.vp && state.vp.zoomOut());
+  document.getElementById('folio-f-zoom-reset')?.addEventListener('click', () => state.vp && state.vp.reset());
+  document.getElementById('folio-sheet-backdrop')?.addEventListener('click', () => {
+    state.selectedId = null;
+    updateUrl();
+    render();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!isMobileViewport()) syncMobileSheet(false);
+    const nowPortrait = window.innerWidth < 700;
+    if (state.data && nowPortrait !== state.lastIsPortrait) {
+      state.lastIsPortrait = nowPortrait;
+      render();
+    }
+  });
+
   window.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowRight') cycleTrack(1);
     else if (ev.key === 'ArrowLeft') cycleTrack(-1);
@@ -290,6 +352,11 @@
     render();
   } else {
     loadArena();
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'ARENA_UPDATED') loadArena();
+    });
   }
   setInterval(loadArena, 45000);
 })();

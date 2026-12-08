@@ -365,6 +365,7 @@
       .replace(/𝔽₂ⁿ/g, '𝔽_{2}^{n}')
       .replace(/𝔽₂⁶/g, '𝔽_{2}^{6}')
       .replace(/𝔽₂⁸/g, '𝔽_{2}^{8}')
+      .replace(/𝔽_([A-Za-z0-9]+)/g, '𝔽_{$1}')
       .replace(/Λ_q\^⊥/g, 'Λ_{q}^{⊥}')
       .replace(/‖x‖₂²/g, '‖x‖_{2}^{2}')
       .replace(/ℓ₂²/g, 'ℓ_{2}^{2}')
@@ -436,6 +437,27 @@
         return tk.value;
       })
       .join('');
+  }
+
+  function svgMathMarkup(raw, baseFontSize = 12) {
+    const tokens = parseMathTokens(raw);
+    if (!tokens.length) return '';
+    const hasScript = tokens.some((tk) => tk.type !== 'text');
+    if (!hasScript) return esc(tokens.map((tk) => tk.value).join(''));
+    const supY = -0.34 * baseFontSize;
+    const subY = 0.24 * baseFontSize;
+    const scriptSize = (0.72 * baseFontSize).toFixed(1);
+    let curY = 0;
+    let out = '';
+    for (const tk of tokens) {
+      const targetY = tk.type === 'sup' ? supY : tk.type === 'sub' ? subY : 0;
+      const dy = targetY - curY;
+      curY = targetY;
+      const dyAttr = Math.abs(dy) > 0.05 ? ` dy="${dy.toFixed(2)}"` : '';
+      const fsAttr = tk.type !== 'text' ? ` font-size="${scriptSize}"` : '';
+      out += `<tspan${dyAttr}${fsAttr}>${esc(tk.value)}</tspan>`;
+    }
+    return out;
   }
 
   function appendSvgMath(textEl, raw, baseFontSize = 12) {
@@ -694,7 +716,11 @@
       }
     }
 
-    const eventsCount = ((graph && graph.events) || []).length;
+    const eventsCount = Number(
+      graph && typeof graph.events_count === 'number'
+        ? graph.events_count
+        : ((graph && graph.events) || []).length
+    );
     const pgAttempts = Number((track && track.playground && track.playground.total_attempts) || 0);
     const isBlueprint = Boolean(track && track.tier === 'blueprint');
     const isLean = Boolean(
@@ -806,6 +832,75 @@
     return items.slice(0, pinCount);
   }
 
+  function wireFolioDelegation(svg) {
+    if (!svg || svg.__folioDelegated) return;
+    svg.__folioDelegated = true;
+    let lastHover = null;
+    let lastTtKey = null;
+
+    svg.addEventListener('click', (ev) => {
+      const h = svg.__folioHandlers;
+      if (!h) return;
+      h.onHideTooltip();
+      const target = ev.target && ev.target.closest ? ev.target.closest('[data-folio-id]') : null;
+      if (target) {
+        ev.stopPropagation();
+        h.onSelectNode(target.getAttribute('data-folio-id'));
+        return;
+      }
+      h.onSelectNode(null);
+    });
+
+    svg.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const h = svg.__folioHandlers;
+      if (!h) return;
+      const target = ev.target && ev.target.closest ? ev.target.closest('[data-folio-id]') : null;
+      if (target) {
+        ev.preventDefault();
+        h.onSelectNode(target.getAttribute('data-folio-id'));
+      }
+    });
+
+    svg.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      const h = svg.__folioHandlers;
+      if (!h) return;
+      const ttEl = ev.target && ev.target.closest ? ev.target.closest('[data-tt-key]') : null;
+      const hovEl = ev.target && ev.target.closest ? ev.target.closest('[data-hover-id]') : null;
+      const hid = hovEl ? hovEl.getAttribute('data-hover-id') : null;
+      if (hid !== lastHover) {
+        lastHover = hid;
+        h.onHoverNode(hid);
+      }
+      if (ttEl) {
+        const key = ttEl.getAttribute('data-tt-key');
+        const tt = h.tooltips && h.tooltips[key];
+        if (tt) {
+          lastTtKey = key;
+          h.onShowTooltip(ev, tt.head, tt.body);
+          return;
+        }
+      }
+      if (lastTtKey !== null) {
+        lastTtKey = null;
+        h.onHideTooltip();
+      }
+    });
+
+    svg.addEventListener('pointerleave', () => {
+      const h = svg.__folioHandlers;
+      if (lastHover !== null) {
+        lastHover = null;
+        if (h) h.onHoverNode(null);
+      }
+      if (lastTtKey !== null) {
+        lastTtKey = null;
+        if (h) h.onHideTooltip();
+      }
+    });
+  }
+
   function renderFolioTree(svg, opts) {
     const {
       track,
@@ -816,6 +911,7 @@
       filterActor = 'all',
       actorMap = {},
       lang = 'zh',
+      layoutMode = 'auto',
       onSelectNode = () => {},
       onHoverNode = () => {},
       onShowTooltip = () => {},
@@ -823,21 +919,21 @@
     } = opts;
 
     if (!svg || !track || !graph) return;
-
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    wireFolioDelegation(svg);
 
     const priorArt = Array.isArray(track.community_prior_art) ? track.community_prior_art : [];
     const hasPriorArt = priorArt.length > 0;
-    const W = 980;
-    const H = hasPriorArt ? 658 : 610;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    const isPortrait =
+      layoutMode === 'portrait' || (layoutMode !== 'landscape' && typeof window !== 'undefined' && window.innerWidth < 700);
+    svg.dataset.folioLayout = isPortrait ? 'portrait' : 'landscape';
 
     const allNodes = graph.nodes || [];
     const primaryNodes = allNodes.filter((n) => n.kind !== 'reduction_gate' && n.kind !== 'sublemma');
-    if (!primaryNodes.length) return;
+    if (!primaryNodes.length) {
+      svg.innerHTML = '';
+      return;
+    }
 
-    // Identify root main theorem node (crown of the inverted tree)
     let rootNode = primaryNodes.find((n) => n.kind === 'main_theorem');
     if (!rootNode) rootNode = primaryNodes[primaryNodes.length - 1];
 
@@ -853,36 +949,16 @@
     const rootGreen = colorByName('green');
     const paperFill = dark ? '#121722' : '#f3eee0';
     const pinColor = dark ? '#d4a648' : '#b78a30';
+    const blueColor = colorByName('blue');
+    const goldColor = colorByName('gold');
+    const crimsonColor = colorByName('crimson');
+    const greenColor = colorByName('green');
 
-    // Defs for markers & subtle motion
-    const defs = svgEl('defs');
-    const depMarker = svgEl('marker', {
-      id: 'folio-dep-arrow',
-      viewBox: '0 0 10 10',
-      refX: '8',
-      refY: '5',
-      markerWidth: '6',
-      markerHeight: '6',
-      orient: 'auto-start-reverse',
-    });
-    depMarker.appendChild(svgEl('path', { d: 'M 0 1.5 L 10 5 L 0 8.5 z', fill: colorByName('blue') }));
-    defs.appendChild(depMarker);
-    svg.appendChild(defs);
-
-    // Clickable empty canvas background to deselect node
-    const bgRect = svgEl('rect', {
-      x: 0,
-      y: 0,
-      width: W,
-      height: H,
-      fill: 'transparent',
-    });
-    bgRect.addEventListener('click', () => onSelectNode(null));
-    svg.appendChild(bgRect);
-
+    const count = branchNodes.length;
+    const W = isPortrait ? 460 : 980;
     const rootX = W / 2;
-    const rootRuleY = 104;
-    const rootAnchorY = 113;
+    const rootRuleY = isPortrait ? 82 : 104;
+    const rootAnchorY = isPortrait ? 91 : 113;
 
     // Actor filter matching helper
     function nodeMatchesActor(node) {
@@ -898,16 +974,13 @@
       return ids.includes(filterActor);
     }
 
-    // Active highlight focus (hover takes precedence over selected)
     const focusId = hoverId || selectedId;
     const focusRelated = new Set();
     if (focusId) {
       focusRelated.add(focusId);
       const focusPa = priorArt.find((p) => p.id === focusId);
       if (focusPa) {
-        for (const mid of focusPa.mapped_nodes || []) {
-          focusRelated.add(mid);
-        }
+        for (const mid of focusPa.mapped_nodes || []) focusRelated.add(mid);
       }
       for (const e of graph.edges || []) {
         if (e.from === focusId) focusRelated.add(e.to);
@@ -918,89 +991,75 @@
       }
     }
 
-    // Layer groups (painter's order: sub-stems -> main branches -> dep arcs -> pins -> nodes -> root)
-    const subStemsLayer = svgEl('g', { class: 'folio-layer-substems' });
-    const branchesLayer = svgEl('g', { class: 'folio-layer-branches' });
-    const depArcsLayer = svgEl('g', { class: 'folio-layer-deps' });
-    const pinsLayer = svgEl('g', { class: 'folio-layer-pins' });
-    const nodesLayer = svgEl('g', { class: 'folio-layer-nodes' });
-    const rootLayer = svgEl('g', { class: 'folio-layer-root' });
-
-    svg.appendChild(subStemsLayer);
-    svg.appendChild(branchesLayer);
-    svg.appendChild(depArcsLayer);
-    svg.appendChild(pinsLayer);
-    svg.appendChild(nodesLayer);
-    svg.appendChild(rootLayer);
-
-    // Compute branch coordinates with graceful staggered two-tier heights matching ref.png
-    const count = branchNodes.length;
+    // Compute branch coordinates
     const posMap = {};
     posMap[rootNode.id] = { x: rootX, y: rootAnchorY };
-
-    const layoutPresets = {
-      1: [{ x: 490, y: 310 }],
-      2: [
-        { x: 290, y: 316 },
-        { x: 690, y: 292 },
-      ],
-      3: [
-        { x: 196, y: 332 },
-        { x: 490, y: 368 },
-        { x: 784, y: 286 },
-      ],
-      4: [
-        { x: 145, y: 350 },
-        { x: 375, y: 268 },
-        { x: 605, y: 360 },
-        { x: 835, y: 264 },
-      ],
-      5: [
-        { x: 114, y: 358 },
-        { x: 300, y: 264 },
-        { x: 490, y: 372 },
-        { x: 680, y: 268 },
-        { x: 866, y: 348 },
-      ],
-      6: [
-        { x: 98, y: 360 },
-        { x: 256, y: 278 },
-        { x: 412, y: 374 },
-        { x: 566, y: 288 },
-        { x: 720, y: 364 },
-        { x: 874, y: 252 },
-      ],
-    };
-
     const coords = [];
-    if (layoutPresets[count]) {
-      for (const p of layoutPresets[count]) coords.push({ ...p });
-    } else {
-      const marginX = 96;
-      const spanX = W - marginX * 2;
+
+    if (isPortrait) {
+      const startY = 152;
+      const rowStep = 114;
       for (let i = 0; i < count; i++) {
-        const x = count === 1 ? W / 2 : marginX + (spanX * i) / (count - 1);
-        const y = i % 2 === 0 ? 360 : 272;
-        coords.push({ x, y });
+        const row = Math.floor(i / 2);
+        const col = i % 2;
+        const isLastAlone = i === count - 1 && count % 2 === 1;
+        const x = isLastAlone ? rootX : col === 0 ? 116 : 344;
+        const y = startY + row * rowStep + (isLastAlone ? 8 : col === 1 ? 16 : 0);
+        coords.push({ x, y, isLastAlone });
+      }
+    } else {
+      const layoutPresets = {
+        1: [{ x: 490, y: 310 }],
+        2: [{ x: 290, y: 316 }, { x: 690, y: 292 }],
+        3: [{ x: 196, y: 332 }, { x: 490, y: 368 }, { x: 784, y: 286 }],
+        4: [{ x: 145, y: 350 }, { x: 375, y: 268 }, { x: 605, y: 360 }, { x: 835, y: 264 }],
+        5: [{ x: 114, y: 358 }, { x: 300, y: 264 }, { x: 490, y: 372 }, { x: 680, y: 268 }, { x: 866, y: 348 }],
+        6: [{ x: 98, y: 360 }, { x: 256, y: 278 }, { x: 412, y: 374 }, { x: 566, y: 288 }, { x: 720, y: 364 }, { x: 874, y: 252 }],
+      };
+      if (layoutPresets[count]) {
+        for (const p of layoutPresets[count]) coords.push({ ...p });
+      } else {
+        const marginX = 96;
+        const spanX = W - marginX * 2;
+        for (let i = 0; i < count; i++) {
+          const x = count === 1 ? W / 2 : marginX + (spanX * i) / (count - 1);
+          const y = i % 2 === 0 ? 360 : 272;
+          coords.push({ x, y });
+        }
       }
     }
 
-    const pinBaseY = 516;
-    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let prevColorName = '';
+    const lastNodeY = coords.length ? Math.max(...coords.map((c) => c.y)) : 260;
+    const pinBaseY = isPortrait ? lastNodeY + 98 : 516;
+    const paItems = priorArt.slice(0, 6);
+    const paRows = isPortrait ? Math.ceil(paItems.length / 2) : (hasPriorArt ? 1 : 0);
+    const H = isPortrait
+      ? (hasPriorArt ? pinBaseY + 86 + paRows * 46 + 14 : pinBaseY + 54)
+      : (hasPriorArt ? 658 : 610);
 
-    // Pre-calculate global pin x slots so bottom pins form an even, airy fringe like ref.png
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tooltips = {};
+    const subStemsParts = [];
+    const branchesParts = [];
+    const depArcsParts = [];
+    const pinsParts = [];
+    const nodesParts = [];
+
+    let prevColorName = '';
     const totalPinSlots = branchNodes.reduce((acc, n, i) => {
-      const pCount = count <= 3 ? 3 : i % 2 === 0 ? 3 : 2;
+      const pCount = isPortrait ? 2 : (count <= 3 ? 3 : i % 2 === 0 ? 3 : 2);
       return acc + pCount;
     }, 0);
-    const pinMarginL = count <= 3 ? 115 : 64;
-    const pinMarginR = count <= 3 ? 115 : 64;
+    const pinMarginL = isPortrait ? 34 : (count <= 3 ? 115 : 64);
+    const pinMarginR = pinMarginL;
     const pinStep = totalPinSlots > 1 ? (W - pinMarginL - pinMarginR) / (totalPinSlots - 1) : 0;
     let globalPinIdx = 0;
 
     branchNodes.forEach((node, idx) => {
-      const { x: nx, y: ny } = coords[idx];
+      const { x: nx, y: ny, isLastAlone } = coords[idx];
       posMap[node.id] = { x: nx, y: ny };
 
       const st = stMap[node.id] || node.status || 'open';
@@ -1013,243 +1072,94 @@
       const isFocused = !focusId || focusRelated.has(node.id);
       const isDim = !matchesFilter || (focusId && !isFocused);
       const isSelected = selectedId === node.id;
+      const dimCls = isDim ? ' folio-dimmed' : '';
 
-      // 1. Graceful Cubic Bezier from Root Anchor to Branch Node Anchor
+      // 1. Cubic Bezier from Root Anchor to Branch Node Anchor
       const dx = nx - rootX;
       const dy = ny - rootAnchorY;
-      const cp1 = {
-        x: rootX + dx * 0.055,
-        y: rootAnchorY + Math.min(96, dy * 0.36),
-      };
-      const cp2 = {
-        x: nx - dx * 0.035,
-        y: ny - Math.min(116, dy * 0.42),
-      };
+      const cp1 = isPortrait
+        ? { x: rootX + dx * 0.14, y: rootAnchorY + Math.min(82, dy * 0.42) }
+        : { x: rootX + dx * 0.055, y: rootAnchorY + Math.min(96, dy * 0.36) };
+      const cp2 = isPortrait
+        ? { x: nx - dx * 0.08, y: ny - Math.min(64, dy * 0.36) }
+        : { x: nx - dx * 0.035, y: ny - Math.min(116, dy * 0.42) };
       const pathId = `folio-path-${track.id}-${node.id}`.replace(/[^a-zA-Z0-9_-]/g, '_');
       const dStr = `M ${rootX.toFixed(1)} ${rootAnchorY.toFixed(1)} C ${cp1.x.toFixed(1)} ${cp1.y.toFixed(1)}, ${cp2.x.toFixed(1)} ${cp2.y.toFixed(1)}, ${nx.toFixed(1)} ${ny.toFixed(1)}`;
+      const sw = isSelected || hoverId === node.id ? 2.4 : 1.65;
+      const so = st === 'blocked' ? 0.72 : 0.92;
 
-      const branchPath = svgEl('path', {
-        id: pathId,
-        d: dStr,
-        class: `folio-branch-path${isDim ? ' folio-dimmed' : ''}`,
-        stroke: strokeColor,
-        'stroke-width': isSelected || hoverId === node.id ? 2.4 : 1.65,
-        'stroke-opacity': st === 'blocked' ? 0.72 : 0.92,
-      });
-      branchesLayer.appendChild(branchPath);
+      branchesParts.push(`<path id="${esc(pathId)}" d="${dStr}" class="folio-branch-path${dimCls}" stroke="${strokeColor}" stroke-width="${sw}" stroke-opacity="${so}"/>`);
 
-      // Mid-curve bead (matching ref.png's signature dot sitting midway on each branch curve)
-      const beadT = 0.44 + (idx % 3) * 0.05;
+      const beadT = isPortrait ? (0.48 + (idx % 2) * 0.08) : (0.44 + (idx % 3) * 0.05);
       const beadPt = cubicPoint({ x: rootX, y: rootAnchorY }, cp1, cp2, { x: nx, y: ny }, beadT);
-      const beadDot = svgEl('circle', {
-        cx: beadPt.x.toFixed(1),
-        cy: beadPt.y.toFixed(1),
-        r: isSelected ? 4.2 : 3.2,
-        fill: strokeColor,
-        class: isDim ? 'folio-dimmed' : '',
-      });
-      branchesLayer.appendChild(beadDot);
+      branchesParts.push(`<circle cx="${beadPt.x.toFixed(1)}" cy="${beadPt.y.toFixed(1)}" r="${isSelected ? 4.2 : 3.1}" fill="${strokeColor}"${isDim ? ' class="folio-dimmed"' : ''}/>`);
 
-      // Gentle motion pulse along verified/open branches (respecting reduced motion)
       if (!reduceMotion && (st === 'verified' || st === 'open') && !isDim) {
         const beginSec = `${(idx * 0.9 + 0.1).toFixed(1)}s`;
-        const pulse = svgEl('circle', {
-          r: 2.5,
-          fill: strokeColor,
-          opacity: 0.72,
-          visibility: 'hidden',
-        });
-        const showSet = svgEl('set', {
-          attributeName: 'visibility',
-          to: 'visible',
-          begin: beginSec,
-        });
-        const anim = svgEl('animateMotion', {
-          dur: st === 'verified' ? '5.2s' : '6.8s',
-          repeatCount: 'indefinite',
-          begin: beginSec,
-          keyPoints: '1;0',
-          keyTimes: '0;1',
-          calcMode: 'spline',
-          keySplines: '0.4 0 0.2 1',
-        });
-        const mpath = svgEl('mpath');
-        mpath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${pathId}`);
-        mpath.setAttribute('href', `#${pathId}`);
-        anim.appendChild(mpath);
-        pulse.appendChild(showSet);
-        pulse.appendChild(anim);
-        branchesLayer.appendChild(pulse);
-      }
-
-      // 2. Branch Node Typography & Anchor Dot (human-readable mathematical names + formatted formulas)
-      const disp = getNodeDisplay(node, track, lang);
-      const maxLabelW = count >= 5 ? 206 : 230;
-      const titleFontSize = lang === 'en' ? (disp.title.length > 26 ? 12.2 : 13.2) : (disp.title.length > 12 ? 13.2 : 14.5);
-      const labelMain = truncateVisual(disp.title, maxLabelW, titleFontSize);
-      const formulaFontSize = 11.4;
-      const labelFormula = truncateVisual(disp.formula, maxLabelW + 14, formulaFontSize);
-
-      const mainW = estimateVisualWidth(labelMain, titleFontSize);
-      const formW = estimateVisualWidth(labelFormula, formulaFontSize);
-      const approxWidth = Math.max(126, Math.min(228, Math.max(mainW, formW * 0.92) + 20));
-      const lineY = ny + 35;
-
-      const nodeG = svgEl('g', {
-        class: `folio-node-group${isDim ? ' folio-dimmed' : ''}`,
-        tabindex: '0',
-        role: 'button',
-        'aria-label': `${node.id} ${plainMathText(disp.title)} (${statusLabel(st, lang)})`,
-      });
-
-      // Invisible generous hit area for effortless clicking
-      nodeG.appendChild(
-        svgEl('rect', {
-          x: (nx - approxWidth / 2 - 8).toFixed(1),
-          y: (ny - 12).toFixed(1),
-          width: (approxWidth + 16).toFixed(1),
-          height: '80',
-          rx: '6',
-          fill: 'transparent',
-        })
-      );
-
-      // Selected / Focus subtle parchment highlight ring
-      nodeG.appendChild(
-        svgEl('rect', {
-          class: 'folio-focus-ring',
-          x: (nx - approxWidth / 2 - 8).toFixed(1),
-          y: (ny - 11).toFixed(1),
-          width: (approxWidth + 16).toFixed(1),
-          height: '84',
-          rx: '5',
-          fill: isSelected ? (dark ? 'rgba(222,176,78,0.08)' : 'rgba(188,143,50,0.08)') : 'none',
-          stroke: strokeColor,
-          'stroke-width': isSelected ? 1.2 : 1,
-          'stroke-dasharray': isSelected ? 'none' : '3 3',
-          opacity: isSelected ? 0.72 : 0,
-        })
-      );
-
-      // Frontier breathing halo for open claimable nodes
-      if (st === 'open') {
-        nodeG.appendChild(
-          svgEl('circle', {
-            class: 'folio-frontier-halo',
-            cx: nx.toFixed(1),
-            cy: ny.toFixed(1),
-            r: '8.5',
-            fill: 'none',
-            stroke: strokeColor,
-            'stroke-width': '1.2',
-          })
+        const dur = st === 'verified' ? '5.2s' : '6.8s';
+        branchesParts.push(
+          `<circle r="2.4" fill="${strokeColor}" opacity="0.72" visibility="hidden">` +
+            `<set attributeName="visibility" to="visible" begin="${beginSec}"/>` +
+            `<animateMotion dur="${dur}" repeatCount="indefinite" begin="${beginSec}" keyPoints="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1"><mpath href="#${esc(pathId)}"/></animateMotion>` +
+          `</circle>`
         );
       }
 
-      // Main Anchor Dot (solid for verified/open/claimed; parchment-core ring for blocked)
-      nodeG.appendChild(
-        svgEl('circle', {
-          cx: nx.toFixed(1),
-          cy: ny.toFixed(1),
-          r: isSelected ? 5.6 : 4.6,
-          fill: st === 'blocked' ? paperFill : strokeColor,
-          stroke: strokeColor,
-          'stroke-width': st === 'blocked' ? 2.1 : 1.5,
-        })
-      );
+      // 2. Branch Node Typography & Anchor Dot
+      const disp = getNodeDisplay(node, track, lang);
+      const maxLabelW = isPortrait ? (isLastAlone ? 260 : 196) : (count >= 5 ? 206 : 230);
+      const titleFontSize = isPortrait
+        ? (lang === 'en' ? (disp.title.length > 22 ? 12.2 : 13.4) : (disp.title.length > 11 ? 13.2 : 14.4))
+        : (lang === 'en' ? (disp.title.length > 26 ? 12.2 : 13.2) : (disp.title.length > 12 ? 13.2 : 14.5));
+      const labelMain = truncateVisual(disp.title, maxLabelW, titleFontSize);
+      const formulaFontSize = isPortrait ? 11.2 : 11.4;
+      const labelFormula = truncateVisual(disp.formula, maxLabelW + (isPortrait ? 4 : 14), formulaFontSize);
 
-      // Primary human-readable mathematical name (classical serif + proper math typography)
-      const titleText = svgEl('text', {
-        x: nx.toFixed(1),
-        y: (ny + 25).toFixed(1),
-        'text-anchor': 'middle',
-        fill: inkColor,
-        'font-family': 'var(--folio-serif)',
-        'font-size': titleFontSize.toFixed(1),
-        'font-weight': '700',
-        'letter-spacing': lang === 'en' ? '-0.01em' : '0.015em',
-      });
-      appendSvgMath(titleText, labelMain, titleFontSize);
-      nodeG.appendChild(titleText);
+      const mainW = estimateVisualWidth(labelMain, titleFontSize);
+      const formW = estimateVisualWidth(labelFormula, formulaFontSize);
+      const approxWidth = isPortrait
+        ? Math.max(132, Math.min(isLastAlone ? 272 : 204, Math.max(mainW, formW * 0.92) + 18))
+        : Math.max(126, Math.min(228, Math.max(mainW, formW * 0.92) + 20));
+      const lineY = ny + (isPortrait ? 33 : 35);
 
-      // Colored underline rule directly below node title (signature motif of ref.png)
-      nodeG.appendChild(
-        svgEl('line', {
-          x1: (nx - approxWidth / 2).toFixed(1),
-          y1: lineY.toFixed(1),
-          x2: (nx + approxWidth / 2).toFixed(1),
-          y2: lineY.toFixed(1),
-          stroke: strokeColor,
-          'stroke-width': isSelected ? 2.2 : 1.5,
-          'stroke-opacity': 0.92,
-        })
-      );
-
-      // Secondary mathematical formula / concise statement below the colored rule (zero raw filenames)
-      const formulaText = svgEl('text', {
-        x: nx.toFixed(1),
-        y: (lineY + 16.5).toFixed(1),
-        'text-anchor': 'middle',
-        fill: subInkColor,
-        'font-family': 'var(--folio-math)',
-        'font-size': formulaFontSize.toFixed(1),
-        'font-weight': '500',
-      });
-      appendSvgMath(formulaText, labelFormula, formulaFontSize);
-      nodeG.appendChild(formulaText);
-
-      // Clean status & bounty micro-caption in crisp sans font (no flaky monospace Unicode glyphs)
-      const stPrefix = st === 'verified' ? '✓ ' : '';
-      const ptsTag = node.points ? (lang === 'en' ? ` · ${node.points} pt` : ` · ${node.points} 分`) : '';
-      const shieldTag = rj > 0 ? (lang === 'en' ? ` · ${rj} Blocked` : ` · 拦截 ${rj}`) : '';
-      const microText = svgEl('text', {
-        x: nx.toFixed(1),
-        y: (lineY + 31.5).toFixed(1),
-        'text-anchor': 'middle',
-        fill: st === 'verified' ? colorByName('green') : rj > 0 ? colorByName('crimson') : subInkColor,
-        'font-family': 'var(--folio-sans)',
-        'font-size': '10',
-        'font-weight': st === 'verified' || rj > 0 ? '700' : '500',
-        opacity: '0.88',
-      });
-      microText.textContent = `${node.id} · ${stPrefix}${statusLabel(st, lang)}${ptsTag}${shieldTag}`;
-      nodeG.appendChild(microText);
-
-      // Node interactions
-      const ttHeadText = `${node.id} · ${plainMathText(disp.title)}`;
+      const ttKey = `n:${node.id}`;
       const nodeValRaw = node.context && (lang === 'en' ? node.context.value_en : node.context.value_zh);
       const nodeValShort = nodeValRaw
         ? (plainMathText(nodeValRaw).length > 62 ? plainMathText(nodeValRaw).slice(0, 61) + '…' : plainMathText(nodeValRaw))
         : '';
-      const ttBodyText = `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}${nodeValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${nodeValShort}` : ''}`;
-      nodeG.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        onSelectNode(node.id);
-      });
-      nodeG.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          onSelectNode(node.id);
-        }
-      });
-      nodeG.addEventListener('mouseenter', (ev) => {
-        onHoverNode(node.id);
-        onShowTooltip(ev, ttHeadText, ttBodyText);
-      });
-      nodeG.addEventListener('mousemove', (ev) => {
-        onShowTooltip(ev, ttHeadText, ttBodyText);
-      });
-      nodeG.addEventListener('mouseleave', () => {
-        onHoverNode(null);
-        onHideTooltip();
-      });
+      tooltips[ttKey] = {
+        head: `${node.id} · ${plainMathText(disp.title)}`,
+        body: `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}${nodeValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${nodeValShort}` : ''}`,
+      };
 
-      nodesLayer.appendChild(nodeG);
+      const stPrefix = st === 'verified' ? '✓ ' : '';
+      const ptsTag = node.points ? (lang === 'en' ? ` · ${node.points} pt` : ` · ${node.points} 分`) : '';
+      const shieldTag = rj > 0 ? (lang === 'en' ? ` · ${rj} Blocked` : ` · 拦截 ${rj}`) : '';
+      const microColor = st === 'verified' ? greenColor : rj > 0 ? crimsonColor : subInkColor;
+      const microWeight = st === 'verified' || rj > 0 ? '700' : '500';
 
-      // 3. Secondary Delicate Stems Fanning Down to Horizontal Golden Pins
-      const pinCount = count <= 3 ? 3 : idx % 2 === 0 ? 3 : 2;
+      const focusFill = isSelected ? (dark ? 'rgba(222,176,78,0.09)' : 'rgba(188,143,50,0.09)') : 'none';
+      const haloMarkup = st === 'open'
+        ? `<circle class="folio-frontier-halo" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="8.5" fill="none" stroke="${strokeColor}" stroke-width="1.2"/>`
+        : '';
+
+      nodesParts.push(
+        `<g class="folio-node-group${dimCls}" tabindex="0" role="button" data-folio-id="${esc(node.id)}" data-hover-id="${esc(node.id)}" data-tt-key="${esc(ttKey)}" aria-label="${esc(`${node.id} ${plainMathText(disp.title)} (${statusLabel(st, lang)})`)}">` +
+          `<rect x="${(nx - approxWidth / 2 - 6).toFixed(1)}" y="${(ny - 12).toFixed(1)}" width="${(approxWidth + 12).toFixed(1)}" height="80" rx="6" fill="transparent"/>` +
+          `<rect class="folio-focus-ring" x="${(nx - approxWidth / 2 - 6).toFixed(1)}" y="${(ny - 11).toFixed(1)}" width="${(approxWidth + 12).toFixed(1)}" height="82" rx="5" fill="${focusFill}" stroke="${strokeColor}" stroke-width="${isSelected ? 1.2 : 1}" stroke-dasharray="${isSelected ? 'none' : '3 3'}" opacity="${isSelected ? 0.72 : 0}"/>` +
+          haloMarkup +
+          `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${isSelected ? 5.6 : 4.6}" fill="${st === 'blocked' ? paperFill : strokeColor}" stroke="${strokeColor}" stroke-width="${st === 'blocked' ? 2.1 : 1.5}"/>` +
+          `<text x="${nx.toFixed(1)}" y="${(ny + 24).toFixed(1)}" text-anchor="middle" fill="${inkColor}" font-family="var(--folio-serif)" font-size="${titleFontSize.toFixed(1)}" font-weight="700" letter-spacing="${lang === 'en' ? '-0.01em' : '0.015em'}">${svgMathMarkup(labelMain, titleFontSize)}</text>` +
+          `<line x1="${(nx - approxWidth / 2).toFixed(1)}" y1="${lineY.toFixed(1)}" x2="${(nx + approxWidth / 2).toFixed(1)}" y2="${lineY.toFixed(1)}" stroke="${strokeColor}" stroke-width="${isSelected ? 2.2 : 1.5}" stroke-opacity="0.92"/>` +
+          `<text x="${nx.toFixed(1)}" y="${(lineY + 16).toFixed(1)}" text-anchor="middle" fill="${subInkColor}" font-family="var(--folio-math)" font-size="${formulaFontSize.toFixed(1)}" font-weight="500">${svgMathMarkup(labelFormula, formulaFontSize)}</text>` +
+          `<text x="${nx.toFixed(1)}" y="${(lineY + 30.5).toFixed(1)}" text-anchor="middle" fill="${microColor}" font-family="var(--folio-sans)" font-size="10" font-weight="${microWeight}" opacity="0.88">${esc(`${node.id} · ${stPrefix}${statusLabel(st, lang)}${ptsTag}${shieldTag}`)}</text>` +
+        `</g>`
+      );
+
+      // 3. Secondary Stems & Golden Pins
+      const pinCount = isPortrait ? 2 : (count <= 3 ? 3 : idx % 2 === 0 ? 3 : 2);
       const pinItems = buildPinItems(node, track, pinCount, lang);
-      const stemStartY = lineY + 37;
+      const stemStartY = lineY + 36;
 
       for (let k = 0; k < pinCount; k++) {
         const px = pinMarginL + globalPinIdx * pinStep;
@@ -1262,64 +1172,28 @@
         const scp2x = px - sdx * 0.1;
         const scp2y = pinBaseY - sdy * 0.28;
 
-        const stem = svgEl('path', {
-          d: `M ${nx.toFixed(1)} ${stemStartY.toFixed(1)} C ${scp1x.toFixed(1)} ${scp1y.toFixed(1)}, ${scp2x.toFixed(1)} ${scp2y.toFixed(1)}, ${px.toFixed(1)} ${(pinBaseY - 2).toFixed(1)}`,
-          class: `folio-sub-stem${isDim ? ' folio-dimmed' : ''}`,
-        });
-        subStemsLayer.appendChild(stem);
+        subStemsParts.push(
+          `<path d="M ${nx.toFixed(1)} ${stemStartY.toFixed(1)} C ${scp1x.toFixed(1)} ${scp1y.toFixed(1)}, ${scp2x.toFixed(1)} ${scp2y.toFixed(1)}, ${px.toFixed(1)} ${(pinBaseY - 2).toFixed(1)}" class="folio-sub-stem${dimCls}"/>`
+        );
 
         const pItem = pinItems[k];
-        const pinG = svgEl('g', {
-          class: `folio-pin-group${isDim ? ' folio-dimmed' : ''}`,
-        });
-        // Hit box for pin
-        pinG.appendChild(
-          svgEl('rect', {
-            x: (px - 10).toFixed(1),
-            y: (pinBaseY - 10).toFixed(1),
-            width: '20',
-            height: '28',
-            fill: 'transparent',
-          })
+        const pColor = pItem.kind === 'reject' ? crimsonColor : pinColor;
+        const pTtKey = `p:${node.id}:${k}`;
+        tooltips[pTtKey] = {
+          head: `${node.id} ▸ ${pItem.title}`,
+          body: pItem.detail || node.file || '',
+        };
+        pinsParts.push(
+          `<g class="folio-pin-group${dimCls}" data-folio-id="${esc(node.id)}" data-tt-key="${esc(pTtKey)}">` +
+            `<rect x="${(px - 10).toFixed(1)}" y="${(pinBaseY - 10).toFixed(1)}" width="20" height="28" fill="transparent"/>` +
+            `<circle cx="${px.toFixed(1)}" cy="${pinBaseY.toFixed(1)}" r="2.7" fill="${pColor}"/>` +
+            `<line x1="${px.toFixed(1)}" y1="${(pinBaseY + 2).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(pinBaseY + 12).toFixed(1)}" stroke="${pColor}" stroke-width="1.45" stroke-linecap="round"/>` +
+          `</g>`
         );
-        // Pin golden dot + short plumb line (exact match to ref.png bottom pins)
-        pinG.appendChild(
-          svgEl('circle', {
-            cx: px.toFixed(1),
-            cy: pinBaseY.toFixed(1),
-            r: '2.7',
-            fill: pItem.kind === 'reject' ? colorByName('crimson') : pinColor,
-          })
-        );
-        pinG.appendChild(
-          svgEl('line', {
-            x1: px.toFixed(1),
-            y1: (pinBaseY + 2).toFixed(1),
-            x2: px.toFixed(1),
-            y2: (pinBaseY + 12).toFixed(1),
-            stroke: pItem.kind === 'reject' ? colorByName('crimson') : pinColor,
-            'stroke-width': '1.45',
-            'stroke-linecap': 'round',
-          })
-        );
-
-        pinG.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          onSelectNode(node.id);
-        });
-        pinG.addEventListener('mouseenter', (ev) => {
-          onShowTooltip(ev, `${node.id} ▸ ${pItem.title}`, pItem.detail || node.file);
-        });
-        pinG.addEventListener('mousemove', (ev) => {
-          onShowTooltip(ev, `${node.id} ▸ ${pItem.title}`, pItem.detail || node.file);
-        });
-        pinG.addEventListener('mouseleave', () => onHideTooltip());
-
-        pinsLayer.appendChild(pinG);
       }
     });
 
-    // 4. Contextual Dependency Arcs (shown cleanly on hover/selection so real DAG logic shines)
+    // 4. Contextual Dependency Arcs
     if (focusId) {
       for (const e of graph.edges || []) {
         if (e.from !== focusId && e.to !== focusId) continue;
@@ -1327,19 +1201,14 @@
         const pTo = posMap[e.to];
         if (!pFrom || !pTo) continue;
         const midX = (pFrom.x + pTo.x) / 2;
-        const midY = Math.min(pFrom.y, pTo.y) - 42;
-        const depArc = svgEl('path', {
-          d: `M ${pFrom.x.toFixed(1)} ${pFrom.y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${pTo.x.toFixed(1)} ${pTo.y.toFixed(1)}`,
-          class: 'folio-dep-arc',
-          stroke: colorByName('blue'),
-          'stroke-width': '1.5',
-          'marker-end': 'url(#folio-dep-arrow)',
-        });
-        depArcsLayer.appendChild(depArc);
+        const midY = Math.min(pFrom.y, pTo.y) - 36;
+        depArcsParts.push(
+          `<path d="M ${pFrom.x.toFixed(1)} ${pFrom.y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${pTo.x.toFixed(1)} ${pTo.y.toFixed(1)}" class="folio-dep-arc" stroke="${blueColor}" stroke-width="1.5" marker-end="url(#folio-dep-arrow)"/>`
+        );
       }
     }
 
-    // 5. Crown Root Node (Main Theorem — human-readable title + mathematical statement)
+    // 5. Crown Root Node
     const rootStatus = stMap[rootNode.id] || rootNode.status || 'blocked';
     const rootDisp = getNodeDisplay(rootNode, track, lang);
     const rootTitleStr = rootDisp.title;
@@ -1347,311 +1216,249 @@
       lang === 'en'
         ? `${rootDisp.formula} · ${branchNodes.length} Core Lemmas`
         : `${rootDisp.formula} · ${branchNodes.length} 条核心引理闭环`;
-    const rootFontSize = lang === 'en' ? (rootTitleStr.length > 32 ? 21.5 : 24) : (rootTitleStr.length > 16 ? 23 : 26);
-    const rootSubFontSize = 14.5;
+    const rootFontSize = isPortrait
+      ? (lang === 'en' ? (rootTitleStr.length > 28 ? 16.5 : 18.5) : (rootTitleStr.length > 14 ? 18 : 20.5))
+      : (lang === 'en' ? (rootTitleStr.length > 32 ? 21.5 : 24) : (rootTitleStr.length > 16 ? 23 : 26));
+    const rootSubFontSize = isPortrait ? 11.8 : 14.5;
+    const rootTitleShown = isPortrait ? truncateVisual(rootTitleStr, 412, rootFontSize) : rootTitleStr;
+    const rootSubShown = truncateVisual(rootSubStr, isPortrait ? 416 : 680, rootSubFontSize);
     const rootTextW = Math.max(
-      estimateVisualWidth(rootTitleStr, rootFontSize),
-      estimateVisualWidth(rootSubStr, rootSubFontSize) * 0.72
+      estimateVisualWidth(rootTitleShown, rootFontSize),
+      estimateVisualWidth(rootSubShown, rootSubFontSize) * 0.72
     );
-    const rootRuleW = Math.max(320, Math.min(580, rootTextW + 64));
+    const rootRuleW = isPortrait
+      ? Math.max(240, Math.min(416, rootTextW + 34))
+      : Math.max(320, Math.min(580, rootTextW + 64));
     const rootSelected = selectedId === rootNode.id;
 
-    const rootG = svgEl('g', {
-      class: 'folio-node-group',
-      tabindex: '0',
-      role: 'button',
-      'aria-label': `Main theorem ${rootNode.id} ${plainMathText(rootTitleStr)}`,
-    });
-
-    rootG.appendChild(
-      svgEl('rect', {
-        x: (rootX - rootRuleW / 2 - 12).toFixed(1),
-        y: '28',
-        width: (rootRuleW + 24).toFixed(1),
-        height: '92',
-        rx: '6',
-        fill: rootSelected ? (dark ? 'rgba(117,169,125,0.1)' : 'rgba(71,107,76,0.08)') : 'transparent',
-        stroke: rootSelected ? rootGreen : 'none',
-        'stroke-width': '1.2',
-      })
-    );
-
-    const subTextEl = svgEl('text', {
-      x: rootX.toFixed(1),
-      y: '54',
-      'text-anchor': 'middle',
-      fill: rootGreen,
-      'font-family': 'var(--folio-math)',
-      'font-size': rootSubFontSize.toFixed(1),
-      'font-weight': '600',
-      'letter-spacing': '0.02em',
-    });
-    appendSvgMath(subTextEl, truncateVisual(rootSubStr, 680, rootSubFontSize), rootSubFontSize);
-    rootG.appendChild(subTextEl);
-
-    const mainTextEl = svgEl('text', {
-      x: rootX.toFixed(1),
-      y: '89',
-      'text-anchor': 'middle',
-      fill: inkColor,
-      'font-family': 'var(--folio-serif)',
-      'font-size': rootFontSize.toFixed(1),
-      'font-weight': '700',
-      'letter-spacing': lang === 'en' ? '-0.01em' : '0.04em',
-    });
-    appendSvgMath(mainTextEl, rootTitleStr, rootFontSize);
-    rootG.appendChild(mainTextEl);
-
-    // Signature green horizontal bar under root theorem
-    rootG.appendChild(
-      svgEl('line', {
-        x1: (rootX - rootRuleW / 2).toFixed(1),
-        y1: rootRuleY.toFixed(1),
-        x2: (rootX + rootRuleW / 2).toFixed(1),
-        y2: rootRuleY.toFixed(1),
-        stroke: rootGreen,
-        'stroke-width': '2.1',
-      })
-    );
-
-    // Central crown anchor dot
-    rootG.appendChild(
-      svgEl('circle', {
-        cx: rootX.toFixed(1),
-        cy: rootAnchorY.toFixed(1),
-        r: rootSelected ? 5 : 3.8,
-        fill: rootStatus === 'verified' ? rootGreen : dark ? '#e2d8c3' : '#3a352d',
-      })
-    );
-
-    const rootTtHead = `${rootNode.id} (${lang === 'en' ? 'Main Goal' : '主定理目标'}) · ${plainMathText(rootTitleStr)}`;
     const rootValRaw = rootNode.context && (lang === 'en' ? rootNode.context.value_en : rootNode.context.value_zh);
     const rootValShort = rootValRaw
       ? (plainMathText(rootValRaw).length > 64 ? plainMathText(rootValRaw).slice(0, 63) + '…' : plainMathText(rootValRaw))
       : '';
-    const rootTtBody = `${plainMathText(rootDisp.formula)}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}${lang === 'en' ? ' pt' : ' 分'}${rootValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${rootValShort}` : ''}`;
-    rootG.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      onSelectNode(rootNode.id);
-    });
-    rootG.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.preventDefault();
-        onSelectNode(rootNode.id);
-      }
-    });
-    rootG.addEventListener('mouseenter', (ev) => {
-      onHoverNode(rootNode.id);
-      onShowTooltip(ev, rootTtHead, rootTtBody);
-    });
-    rootG.addEventListener('mousemove', (ev) => {
-      onShowTooltip(ev, rootTtHead, rootTtBody);
-    });
-    rootG.addEventListener('mouseleave', () => {
-      onHoverNode(null);
-      onHideTooltip();
-    });
+    tooltips['root'] = {
+      head: `${rootNode.id} (${lang === 'en' ? 'Main Goal' : '主定理目标'}) · ${plainMathText(rootTitleStr)}`,
+      body: `${plainMathText(rootDisp.formula)}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}${lang === 'en' ? ' pt' : ' 分'}${rootValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${rootValShort}` : ''}`,
+    };
 
-    rootLayer.appendChild(rootG);
+    const rootMarkup =
+      `<g class="folio-node-group" tabindex="0" role="button" data-folio-id="${esc(rootNode.id)}" data-hover-id="${esc(rootNode.id)}" data-tt-key="root" aria-label="${esc(`Main theorem ${rootNode.id} ${plainMathText(rootTitleStr)}`)}">` +
+        `<rect x="${(rootX - rootRuleW / 2 - 10).toFixed(1)}" y="${isPortrait ? '14' : '28'}" width="${(rootRuleW + 20).toFixed(1)}" height="${isPortrait ? '84' : '92'}" rx="6" fill="${rootSelected ? (dark ? 'rgba(117,169,125,0.1)' : 'rgba(71,107,76,0.08)') : 'transparent'}" stroke="${rootSelected ? rootGreen : 'none'}" stroke-width="1.2"/>` +
+        `<text x="${rootX.toFixed(1)}" y="${isPortrait ? '38' : '54'}" text-anchor="middle" fill="${rootGreen}" font-family="var(--folio-math)" font-size="${rootSubFontSize.toFixed(1)}" font-weight="600" letter-spacing="0.02em">${svgMathMarkup(rootSubShown, rootSubFontSize)}</text>` +
+        `<text x="${rootX.toFixed(1)}" y="${isPortrait ? '68' : '89'}" text-anchor="middle" fill="${inkColor}" font-family="var(--folio-serif)" font-size="${rootFontSize.toFixed(1)}" font-weight="700" letter-spacing="${lang === 'en' ? '-0.01em' : '0.03em'}">${svgMathMarkup(rootTitleShown, rootFontSize)}</text>` +
+        `<line x1="${(rootX - rootRuleW / 2).toFixed(1)}" y1="${rootRuleY.toFixed(1)}" x2="${(rootX + rootRuleW / 2).toFixed(1)}" y2="${rootRuleY.toFixed(1)}" stroke="${rootGreen}" stroke-width="2.1"/>` +
+        `<circle cx="${rootX.toFixed(1)}" cy="${rootAnchorY.toFixed(1)}" r="${rootSelected ? 5 : 3.8}" fill="${rootStatus === 'verified' ? rootGreen : dark ? '#e2d8c3' : '#3a352d'}"/>` +
+      `</g>`;
 
-    // 6. Bottom Footnote Caption (exact counterpart to "底层辅助模块 · 21 个 Lean 文件环环相扣")
-    const footerCaption = svgEl('text', {
-      x: rootX.toFixed(1),
-      y: '562',
-      'text-anchor': 'middle',
-      fill: dark ? '#b8ae9b' : '#584e3f',
-      'font-family': 'var(--folio-serif)',
-      'font-size': '15',
-      'font-weight': '500',
-      'letter-spacing': '0.04em',
-    });
+    // 6. Footnote Caption
+    let captionText;
     if (metrics.isBlueprint) {
-      footerCaption.textContent =
-        lang === 'en'
-          ? `Modern Cryptography Lean 4 Blueprint · ${metrics.fileCount} Core Theorem Modules & Community Priors`
-          : `现代密码学 Lean 4 形式化蓝图 · ${metrics.fileCount} 个核心定理模块与社区基准联动`;
+      captionText = lang === 'en'
+        ? `Modern Crypto Lean 4 Blueprint · ${metrics.fileCount} Core Modules`
+        : `现代密码学 Lean 4 形式化蓝图 · ${metrics.fileCount} 个核心定理模块与社区基准联动`;
     } else if (metrics.isLean) {
-      footerCaption.textContent =
-        lang === 'en'
-          ? `Underlying Spec & Proof Modules · ${metrics.fileCount} Lean Files Interlocked (${metrics.verifiedCount}/${metrics.totalNodes} Verified)`
-          : `底层冻结规约与辅助模块 · ${metrics.fileCount} 个 Lean 文件环环相扣（已验真 ${metrics.verifiedCount}/${metrics.totalNodes}）`;
+      captionText = lang === 'en'
+        ? `Underlying Spec & Proof Modules · ${metrics.fileCount} Lean Files (${metrics.verifiedCount}/${metrics.totalNodes} Verified)`
+        : `底层冻结规约与辅助模块 · ${metrics.fileCount} 个 Lean 文件环环相扣（已验真 ${metrics.verifiedCount}/${metrics.totalNodes}）`;
     } else {
-      footerCaption.textContent =
-        lang === 'en'
-          ? `Exact Algebraic Verifier Modules · ${metrics.fileCount} Spec & Witness Tiers Interlocked`
-          : `底层精确代数校验模块 · ${metrics.fileCount} 项规约与互斥见证环环相扣`;
+      captionText = lang === 'en'
+        ? `Exact Algebraic Verifier · ${metrics.fileCount} Spec & Witness Tiers`
+        : `底层精确代数校验模块 · ${metrics.fileCount} 项规约与互斥见证环环相扣`;
     }
-    svg.appendChild(footerCaption);
+    const capFontSize = isPortrait ? 11.8 : 15;
+    const capShown = isPortrait ? truncateVisual(captionText, 424, capFontSize) : captionText;
+    const capY = isPortrait ? pinBaseY + 38 : 562;
+    const footerCaptionMarkup = `<text x="${rootX.toFixed(1)}" y="${capY}" text-anchor="middle" fill="${dark ? '#b8ae9b' : '#584e3f'}" font-family="var(--folio-serif)" font-size="${capFontSize}" font-weight="500" letter-spacing="0.03em">${esc(capShown)}</text>`;
 
-    // 7. Community Prior Art Reference Band (dashed archival shelf, strictly distinct from Arena submissions)
+    // 7. Community Prior Art Band
+    let priorArtMarkup = '';
     if (hasPriorArt) {
-      const paLayer = svgEl('g', { class: 'folio-layer-prior-art' });
-      const ruleY = 582;
-      paLayer.appendChild(
-        svgEl('line', {
-          x1: '44',
-          y1: ruleY,
-          x2: String(W - 44),
-          y2: ruleY,
-          stroke: dark ? 'rgba(206, 169, 98, 0.34)' : 'rgba(182, 148, 82, 0.45)',
-          'stroke-width': '1',
-          'stroke-dasharray': '4 4',
-        })
-      );
-
-      const bandLabel = svgEl('text', {
-        x: '48',
-        y: '601',
-        fill: colorByName('gold'),
-        'font-family': 'var(--folio-mono)',
-        'font-size': '10.2',
-        'font-weight': '700',
-        'letter-spacing': '0.07em',
-      });
-      bandLabel.textContent =
-        lang === 'en'
+      const ruleY = isPortrait ? pinBaseY + 54 : 582;
+      const padX = isPortrait ? 16 : 48;
+      const labelY = isPortrait ? ruleY + 17 : 601;
+      const bandText = isPortrait
+        ? (lang === 'en' ? `COMMUNITY PRIOR ART (${priorArt.length}) · EXTERNAL REF` : `社区已有可复用分支 (${priorArt.length}) · 外部参考`)
+        : (lang === 'en'
           ? `COMMUNITY PRIOR ART (${priorArt.length}) · EXTERNAL LEAN 4 / MATHLIB4 REFERENCES (NOT ARENA SUBMISSIONS)`
-          : `社区已有可复用分支 (${priorArt.length}) · 外部 LEAN 4 / MATHLIB4 公开进展（仅供参考，不计入本赛区提交）`;
-      paLayer.appendChild(bandLabel);
+          : `社区已有可复用分支 (${priorArt.length}) · 外部 LEAN 4 / MATHLIB4 公开进展（仅供参考，不计入本赛区提交）`);
 
-      const maxPerRow = Math.min(priorArt.length, 6);
-      const padX = 48;
-      const gap = 8;
+      const paParts = [
+        `<line x1="${padX}" y1="${ruleY}" x2="${W - padX}" y2="${ruleY}" stroke="${dark ? 'rgba(206, 169, 98, 0.34)' : 'rgba(182, 148, 82, 0.45)'}" stroke-width="1" stroke-dasharray="4 4"/>`,
+        `<text x="${padX + 2}" y="${labelY}" fill="${goldColor}" font-family="var(--folio-mono)" font-size="${isPortrait ? '9.8' : '10.2'}" font-weight="700" letter-spacing="0.06em">${esc(bandText)}</text>`,
+      ];
+
+      const maxPerRow = isPortrait ? 2 : Math.min(paItems.length, 6);
+      const gapX = isPortrait ? 10 : 8;
+      const gapY = 8;
       const availW = W - padX * 2;
-      const pillW = Math.min(220, Math.floor((availW - gap * (maxPerRow - 1)) / maxPerRow));
-      const totalRowW = pillW * maxPerRow + gap * (maxPerRow - 1);
-      const startX = Math.round((W - totalRowW) / 2);
-      const pillY = 611;
-      const pillH = 34;
+      const pillW = isPortrait
+        ? Math.floor((availW - gapX) / 2)
+        : Math.min(220, Math.floor((availW - gapX * (maxPerRow - 1)) / maxPerRow));
+      const pillH = isPortrait ? 38 : 34;
+      const baseStartY = isPortrait ? labelY + 10 : 611;
 
-      priorArt.slice(0, maxPerRow).forEach((pa, idx) => {
-        const px = startX + idx * (pillW + gap);
+      paItems.forEach((pa, idx) => {
+        const row = isPortrait ? Math.floor(idx / 2) : 0;
+        const col = isPortrait ? idx % 2 : idx;
+        const totalRowW = isPortrait ? availW : (pillW * maxPerRow + gapX * (maxPerRow - 1));
+        const startX = isPortrait ? padX : Math.round((W - totalRowW) / 2);
+        const px = startX + col * (pillW + gapX);
+        const py = baseStartY + row * (pillH + gapY);
+
         const isSel = selectedId === pa.id;
         const isHov = hoverId === pa.id;
-        const badgeStroke =
-          pa.status === 'verified'
-            ? colorByName('green')
-            : pa.status === 'mathlib'
-            ? colorByName('blue')
-            : colorByName('gold');
+        const badgeStroke = pa.status === 'verified' ? greenColor : pa.status === 'mathlib' ? blueColor : goldColor;
 
-        // Draw subtle dashed reference arc to mapped Arena milestones when hovered or selected
         if (isSel || isHov) {
           for (const mid of pa.mapped_nodes || []) {
             const targetPos = posMap[mid];
             if (!targetPos) continue;
             const sx = px + pillW / 2;
-            const sy = pillY;
+            const sy = py;
             const mx = (sx + targetPos.x) / 2;
             const my = Math.min(sy, targetPos.y) + 90;
-            depArcsLayer.appendChild(
-              svgEl('path', {
-                d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${targetPos.x.toFixed(1)} ${(targetPos.y + 36).toFixed(1)}`,
-                class: 'folio-dep-arc',
-                stroke: badgeStroke,
-                'stroke-width': '1.4',
-                'stroke-dasharray': '3 4',
-              })
+            depArcsParts.push(
+              `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${targetPos.x.toFixed(1)} ${(targetPos.y + 36).toFixed(1)}" class="folio-dep-arc" stroke="${badgeStroke}" stroke-width="1.4" stroke-dasharray="3 4"/>`
             );
           }
         }
 
-        const g = svgEl('g', {
-          class: 'folio-prior-pill-svg',
-          tabindex: '0',
-          role: 'button',
-          'aria-label': `Community Prior Art ${pa.short_name}`,
-        });
-
-        g.appendChild(
-          svgEl('rect', {
-            x: px.toFixed(1),
-            y: pillY,
-            width: pillW.toFixed(1),
-            height: pillH,
-            rx: '4',
-            fill: isSel
-              ? dark
-                ? 'rgba(110, 152, 220, 0.18)'
-                : 'rgba(43, 71, 118, 0.12)'
-              : dark
-              ? 'rgba(21, 28, 42, 0.85)'
-              : 'rgba(251, 248, 240, 0.9)',
-            stroke: isSel || isHov ? badgeStroke : dark ? 'rgba(206, 169, 98, 0.42)' : 'rgba(182, 148, 82, 0.52)',
-            'stroke-width': isSel ? '1.6' : '1.05',
-            'stroke-dasharray': isSel ? 'none' : '3 2',
-          })
-        );
-
-        g.appendChild(
-          svgEl('circle', {
-            cx: (px + 10).toFixed(1),
-            cy: (pillY + 12).toFixed(1),
-            r: '3',
-            fill: badgeStroke,
-          })
-        );
-
         const paDisplay = getPriorArtDisplay(pa, lang);
-        const nameTxt = truncateVisual(paDisplay, pillW - 24, 10.6);
-
-        const t1 = svgEl('text', {
-          x: (px + 18).toFixed(1),
-          y: (pillY + 15).toFixed(1),
-          fill: inkColor,
-          'font-family': 'var(--folio-sans)',
-          'font-size': '10.6',
-          'font-weight': '700',
-        });
-        appendSvgMath(t1, nameTxt, 10.6);
-        g.appendChild(t1);
-
+        const nameFs = isPortrait ? 11.2 : 10.6;
+        const nameTxt = truncateVisual(paDisplay, pillW - 24, nameFs);
         const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
         const mapStr = (pa.mapped_nodes || []).length ? `→ ${(pa.mapped_nodes || []).join('/')}` : '';
-        const subLineRaw = `${stText}${mapStr ? ' · ' + mapStr : ''}`;
-        const subLine = truncateVisual(subLineRaw, pillW - 16, 9.3);
+        const subFs = isPortrait ? 9.6 : 9.3;
+        const subLine = truncateVisual(`${stText}${mapStr ? ' · ' + mapStr : ''}`, pillW - 16, subFs);
 
-        const t2 = svgEl('text', {
-          x: (px + 9).toFixed(1),
-          y: (pillY + 28.5).toFixed(1),
-          fill: subInkColor,
-          'font-family': 'var(--folio-sans)',
-          'font-size': '9.3',
-          'font-weight': '500',
-        });
-        t2.textContent = subLine;
-        g.appendChild(t2);
+        const paTtKey = `pa:${pa.id}`;
+        tooltips[paTtKey] = {
+          head: `${lang === 'en' ? '[Prior Art]' : '[社区参考]'} ${paDisplay}`,
+          body: `${plainMathText(lang === 'en' ? pa.title_en : pa.title_zh)}\n${stText} · ${pa.repo || ''}`,
+        };
 
-        const ttHead = `${lang === 'en' ? '[Prior Art]' : '[社区参考]'} ${paDisplay}`;
-        const ttBody = `${plainMathText(lang === 'en' ? pa.title_en : pa.title_zh)}\n${stText} · ${pa.repo || ''}`;
+        const fillRect = isSel
+          ? (dark ? 'rgba(110, 152, 220, 0.18)' : 'rgba(43, 71, 118, 0.12)')
+          : (dark ? 'rgba(21, 28, 42, 0.85)' : 'rgba(251, 248, 240, 0.9)');
+        const strokeRect = isSel || isHov ? badgeStroke : (dark ? 'rgba(206, 169, 98, 0.42)' : 'rgba(182, 148, 82, 0.52)');
 
-        g.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          onSelectNode(pa.id);
-        });
-        g.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter' || ev.key === ' ') {
-            ev.preventDefault();
-            onSelectNode(pa.id);
-          }
-        });
-        g.addEventListener('mouseenter', (ev) => {
-          onHoverNode(pa.id);
-          onShowTooltip(ev, ttHead, ttBody);
-        });
-        g.addEventListener('mousemove', (ev) => {
-          onShowTooltip(ev, ttHead, ttBody);
-        });
-        g.addEventListener('mouseleave', () => {
-          onHoverNode(null);
-          onHideTooltip();
-        });
-
-        paLayer.appendChild(g);
+        paParts.push(
+          `<g class="folio-prior-pill-svg" tabindex="0" role="button" data-folio-id="${esc(pa.id)}" data-hover-id="${esc(pa.id)}" data-tt-key="${esc(paTtKey)}" aria-label="${esc(`Community Prior Art ${pa.short_name}`)}">` +
+            `<rect x="${px.toFixed(1)}" y="${py}" width="${pillW.toFixed(1)}" height="${pillH}" rx="4" fill="${fillRect}" stroke="${strokeRect}" stroke-width="${isSel ? '1.6' : '1.05'}" stroke-dasharray="${isSel ? 'none' : '3 2'}"/>` +
+            `<circle cx="${(px + 10).toFixed(1)}" cy="${(py + 13).toFixed(1)}" r="3" fill="${badgeStroke}"/>` +
+            `<text x="${(px + 18).toFixed(1)}" y="${(py + 16).toFixed(1)}" fill="${inkColor}" font-family="var(--folio-sans)" font-size="${nameFs}" font-weight="700">${svgMathMarkup(nameTxt, nameFs)}</text>` +
+            `<text x="${(px + 9).toFixed(1)}" y="${(py + (isPortrait ? 31 : 28.5)).toFixed(1)}" fill="${subInkColor}" font-family="var(--folio-sans)" font-size="${subFs}" font-weight="500">${esc(subLine)}</text>` +
+          `</g>`
+        );
       });
-
-      svg.appendChild(paLayer);
+      priorArtMarkup = `<g class="folio-layer-prior-art">${paParts.join('')}</g>`;
     }
+
+    svg.__folioHandlers = { onSelectNode, onHoverNode, onShowTooltip, onHideTooltip, tooltips };
+
+    svg.innerHTML =
+      `<defs><marker id="folio-dep-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="${blueColor}"/></marker></defs>` +
+      `<rect x="0" y="0" width="${W}" height="${H}" fill="transparent" data-folio-bg="1"/>` +
+      `<g class="folio-layer-substems">${subStemsParts.join('')}</g>` +
+      `<g class="folio-layer-branches">${branchesParts.join('')}</g>` +
+      `<g class="folio-layer-deps">${depArcsParts.join('')}</g>` +
+      `<g class="folio-layer-pins">${pinsParts.join('')}</g>` +
+      `<g class="folio-layer-nodes">${nodesParts.join('')}</g>` +
+      `<g class="folio-layer-root">${rootMarkup}</g>` +
+      footerCaptionMarkup +
+      priorArtMarkup;
+  }
+
+  function attachFolioViewport(wrapEl, svgEl) {
+    if (!wrapEl || !svgEl) return null;
+    if (wrapEl.__folioVp) return wrapEl.__folioVp;
+
+    const vp = { scale: 1, tx: 0, ty: 0 };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    function apply() {
+      if (vp.scale <= 1.01) {
+        vp.scale = 1;
+        vp.tx = 0;
+        vp.ty = 0;
+        svgEl.style.transform = '';
+        wrapEl.classList.remove('is-zoomed');
+      } else {
+        const rect = wrapEl.getBoundingClientRect();
+        const maxX = (rect.width * (vp.scale - 1)) / 2 + 40;
+        const maxY = (rect.height * (vp.scale - 1)) / 2 + 40;
+        vp.tx = clamp(vp.tx, -maxX, maxX);
+        vp.ty = clamp(vp.ty, -maxY, maxY);
+        svgEl.style.transform = `translate3d(${vp.tx.toFixed(1)}px, ${vp.ty.toFixed(1)}px, 0) scale(${vp.scale.toFixed(3)})`;
+        wrapEl.classList.add('is-zoomed');
+      }
+    }
+
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let dragActive = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOrigTx = 0;
+    let dragOrigTy = 0;
+    let lastTapTs = 0;
+
+    wrapEl.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length === 2) {
+        dragActive = false;
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy) || 1;
+        pinchStartScale = vp.scale;
+      } else if (ev.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTs < 280 && !ev.target.closest('[data-folio-id]')) {
+          vp.scale = vp.scale > 1.15 ? 1 : 1.65;
+          vp.tx = 0;
+          vp.ty = 0;
+          apply();
+          lastTapTs = 0;
+          return;
+        }
+        lastTapTs = now;
+        if (vp.scale > 1.02) {
+          dragActive = true;
+          dragStartX = ev.touches[0].clientX;
+          dragStartY = ev.touches[0].clientY;
+          dragOrigTx = vp.tx;
+          dragOrigTy = vp.ty;
+        }
+      }
+    }, { passive: true });
+
+    wrapEl.addEventListener('touchmove', (ev) => {
+      if (ev.touches.length === 2 && pinchStartDist > 0) {
+        ev.preventDefault();
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        vp.scale = clamp(pinchStartScale * (dist / pinchStartDist), 1, 2.6);
+        apply();
+      } else if (ev.touches.length === 1 && dragActive && vp.scale > 1.02) {
+        ev.preventDefault();
+        vp.tx = dragOrigTx + (ev.touches[0].clientX - dragStartX);
+        vp.ty = dragOrigTy + (ev.touches[0].clientY - dragStartY);
+        apply();
+      }
+    }, { passive: false });
+
+    wrapEl.addEventListener('touchend', (ev) => {
+      if (ev.touches.length < 2) pinchStartDist = 0;
+      if (ev.touches.length === 0) dragActive = false;
+    }, { passive: true });
+
+    const api = {
+      zoomIn() { vp.scale = clamp(vp.scale * 1.28, 1, 2.6); apply(); },
+      zoomOut() { vp.scale = clamp(vp.scale / 1.28, 1, 2.6); apply(); },
+      reset() { vp.scale = 1; vp.tx = 0; vp.ty = 0; apply(); },
+      getScale() { return vp.scale; },
+    };
+    wrapEl.__folioVp = api;
+    return api;
   }
 
   function renderSciencePediaPills(spList, lang = 'zh', variant = 'folio', includeHub = false) {
@@ -2056,5 +1863,6 @@
     humanizeIdentifier,
     renderContextCardHtml,
     renderSciencePediaPills,
+    attachFolioViewport,
   };
 })();

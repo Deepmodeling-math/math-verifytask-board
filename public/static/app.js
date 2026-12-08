@@ -213,7 +213,27 @@
     elk: null,
     elkLoadPromise: null,
     layoutToken: 0,
+    folioLayoutMode: 'auto',
+    folioVp: null,
+    mobileSheetOpen: false,
+    lastIsPortrait: typeof window !== 'undefined' && window.innerWidth < 700,
   };
+
+  function isMobileViewport() {
+    return typeof window !== 'undefined' && window.innerWidth <= 768;
+  }
+
+  function syncMobileSheet(open) {
+    const drawerEl = document.getElementById('drawer');
+    const bd = document.getElementById('drawer-backdrop');
+    const active = Boolean(open) && isMobileViewport();
+    state.mobileSheetOpen = active;
+    if (drawerEl) drawerEl.classList.toggle('mobile-sheet-open', active);
+    if (bd) {
+      bd.classList.toggle('visible', active);
+      bd.setAttribute('aria-hidden', active ? 'false' : 'true');
+    }
+  }
 
   // Lazy-load ELKjs only when the user enters DAG mode (zero initial-load overhead)
   function ensureElkScript() {
@@ -878,10 +898,12 @@
       });
     });
     const activeBtn = tabsEl.querySelector('.tab-btn.active');
-    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
-    }
-    requestAnimationFrame(updateTrackTabsScroll);
+    requestAnimationFrame(() => {
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+      }
+      updateTrackTabsScroll();
+    });
   }
 
   function renderPriorArtAppendix() {
@@ -1022,7 +1044,10 @@
       <div class="drawer-head">
         <div class="drawer-id-row">
           <span class="drawer-id">${esc(track.code)} · ${esc(node.id)}</span>
-          <span class="pill ${pillCls}">${esc(stLabel)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill ${pillCls}">${esc(stLabel)}</span>
+            <button class="drawer-close-btn" id="drawer-close-btn" type="button" aria-label="Close">✕</button>
+          </div>
         </div>
         <h3 class="drawer-title">${fmtMathHtml(disp.title)}</h3>
         ${disp.formula ? `<div class="drawer-formula">${fmtMathHtml(disp.formula)}</div>` : ''}
@@ -1068,6 +1093,11 @@
         }
       });
     });
+
+    const closeBtn = el.querySelector('#drawer-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => syncMobileSheet(false));
+    }
 
     const toggleRedBtn = document.getElementById('drawer-toggle-red');
     if (toggleRedBtn) {
@@ -1146,6 +1176,7 @@
     listEl.querySelectorAll('.list-node-card').forEach((card) => {
       card.addEventListener('click', () => {
         state.selectedId = card.getAttribute('data-id');
+        if (isMobileViewport()) syncMobileSheet(true);
         renderDagScene(false);
       });
     });
@@ -1250,6 +1281,14 @@
     const hudCtrls = wrapEl ? wrapEl.querySelector('.hud-controls') : null;
     const hudHint = wrapEl ? wrapEl.querySelector('.canvas-hint') : null;
 
+    document.body.classList.toggle('mode-folio', state.viewMode === 'folio');
+    document.body.classList.toggle('mode-dag', state.viewMode === 'dag');
+    document.body.classList.toggle('mode-list', state.viewMode === 'list');
+    wrapEl?.classList.toggle('dag-mode-mobile', state.viewMode === 'dag');
+    wrapEl?.classList.toggle('list-mode-mobile', state.viewMode === 'list');
+    const mobFolioLink = document.getElementById('mobile-folio-link');
+    if (mobFolioLink) mobFolioLink.href = `/folio?track=${encodeURIComponent(track.id)}`;
+
     if (state.viewMode === 'folio' && window.MathFolioRenderer) {
       wrapEl?.classList.add('folio-mode');
       drawerEl?.classList.add('folio-drawer');
@@ -1280,47 +1319,46 @@
       if (fullLink) fullLink.href = `/folio?track=${encodeURIComponent(track.id)}`;
 
       const fSvg = document.getElementById('folio-embed-svg');
-      window.MathFolioRenderer.renderFolioTree(fSvg, {
-        track,
-        graph,
-        snapshot: snap,
-        selectedId: state.selectedId,
-        hoverId: state.hoverId,
-        filterActor: state.filterActor,
-        actorMap,
-        lang: state.lang,
-        onSelectNode: (nid) => {
-          state.selectedId = nid === state.selectedId ? null : nid;
-          renderDagScene(false);
-        },
-        onHoverNode: (nid) => {
-          if (state.hoverId === nid) return;
-          state.hoverId = nid;
-          window.MathFolioRenderer.renderFolioTree(fSvg, {
-            track,
-            graph,
-            snapshot: snap,
-            selectedId: state.selectedId,
-            hoverId: state.hoverId,
-            filterActor: state.filterActor,
-            actorMap,
-            lang: state.lang,
-            onSelectNode: (id2) => {
-              state.selectedId = id2 === state.selectedId ? null : id2;
-              renderDagScene(false);
-            },
-            onHoverNode: (id2) => {
-              if (state.hoverId === id2) return;
-              state.hoverId = id2;
-              renderDagScene(false);
-            },
-            onShowTooltip: showFolioTooltip,
-            onHideTooltip: hideFolioTooltip,
-          });
-        },
-        onShowTooltip: showFolioTooltip,
-        onHideTooltip: hideFolioTooltip,
-      });
+      const fWrap = document.getElementById('folio-embed-svg-wrap');
+      if (fWrap && fSvg && window.MathFolioRenderer.attachFolioViewport) {
+        state.folioVp = window.MathFolioRenderer.attachFolioViewport(fWrap, fSvg);
+      }
+      const layoutBtn = document.getElementById('embed-f-layout');
+      if (layoutBtn) {
+        const curIsPortrait =
+          state.folioLayoutMode === 'portrait' ||
+          (state.folioLayoutMode !== 'landscape' && window.innerWidth < 700);
+        layoutBtn.textContent = curIsPortrait ? (isZh ? '横版' : 'Wide') : (isZh ? '竖版' : 'Tall');
+        layoutBtn.classList.toggle('active', !curIsPortrait);
+      }
+
+      const renderTreePass = () => {
+        window.MathFolioRenderer.renderFolioTree(fSvg, {
+          track,
+          graph,
+          snapshot: snap,
+          selectedId: state.selectedId,
+          hoverId: state.hoverId,
+          filterActor: state.filterActor,
+          actorMap,
+          lang: state.lang,
+          layoutMode: state.folioLayoutMode,
+          onSelectNode: (nid) => {
+            const nextId = nid === state.selectedId ? null : nid;
+            state.selectedId = nextId;
+            syncMobileSheet(Boolean(nextId));
+            renderDagScene(false);
+          },
+          onHoverNode: (nid) => {
+            if (state.hoverId === nid) return;
+            state.hoverId = nid;
+            renderTreePass();
+          },
+          onShowTooltip: showFolioTooltip,
+          onHideTooltip: hideFolioTooltip,
+        });
+      };
+      renderTreePass();
 
       window.MathFolioRenderer.renderFolioSidebar(drawerEl, {
         track,
@@ -1332,9 +1370,11 @@
         dashboardHref: null,
         onSelectNode: (nid) => {
           state.selectedId = nid;
+          syncMobileSheet(Boolean(nid));
           renderDagScene(false);
         },
       });
+      syncMobileSheet(Boolean(state.selectedId));
 
       const m = window.MathFolioRenderer.computeTrackMetrics(track, graph, snap);
       const ratio = m.totalNodes > 0 ? m.verifiedCount / m.totalNodes : 0;
@@ -1554,6 +1594,7 @@
       g.addEventListener('click', (ev) => {
         ev.stopPropagation();
         state.selectedId = g.getAttribute('data-id');
+        if (isMobileViewport()) syncMobileSheet(true);
         renderDagScene(false);
       });
       g.addEventListener('mouseenter', () => {
@@ -1586,33 +1627,33 @@
     const lbBody = document.getElementById('leaderboard-body');
     const lb = d.leaderboard || [];
     if (!lb.length) {
-      lbBody.innerHTML = `<tr><td colspan="7" class="muted center">—</td></tr>`;
+      lbBody.innerHTML = `<tr class="lb-empty-row"><td colspan="7" class="muted center">—</td></tr>`;
     } else {
       lbBody.innerHTML = lb
         .map((u) => {
           const isPgOnly = Array.isArray(u.channels) && u.channels.includes('playground') && !u.channels.includes('github');
           const initial = esc((u.login || '?').slice(0, 1).toUpperCase());
-          const avatarHtml = `<span class="avatar" data-avatar-src="${esc(u.avatar_url || '')}" style="display:inline-flex;align-items:center;justify-content:center;background:${esc(u.color || '#0284c7')};color:#fff;font-weight:700;font-size:11px;overflow:hidden;">${initial}</span>`;
+          const avatarHtml = `<span class="avatar" data-avatar-src="${esc(u.avatar_url || '')}" style="display:inline-flex;align-items:center;justify-content:center;background:${esc(u.color || '#0284c7')};color:#fff;font-weight:700;font-size:11px;overflow:hidden;flex-shrink:0;">${initial}</span>`;
           const pgPill =
             (u.playground_attempts || 0) > 0
               ? `<span class="pill pill-open" title="Channel B Playground best score">PG ${u.playground_best_score || 0}/100</span>`
               : '';
           return `
           <tr>
-            <td class="mono"><strong>#${u.rank}</strong></td>
-            <td>
+            <td class="mono lb-rank"><strong>#${u.rank}</strong></td>
+            <td class="lb-user">
               <a class="user-cell" href="${esc(u.profile_url || '#')}" target="_blank" rel="noopener">
                 ${avatarHtml}
-                <span>${esc(u.login)}</span>
+                <span class="user-name">${esc(u.login)}</span>
                 <span class="pill pill-muted">${u.kind === 'agent' ? 'AI' : isPgOnly ? 'Playground' : 'Human'}</span>
                 ${pgPill}
               </a>
             </td>
-            <td>${(u.tracks || []).map((c) => `<span class="pill pill-muted">${esc(c)}</span>`).join(' ')}</td>
-            <td class="mono">${u.verified_milestones}</td>
-            <td class="mono">${u.merged_prs}</td>
-            <td class="mono">${u.passed_runs}${u.playground_attempts ? ` / PG:${u.playground_attempts}` : ''}</td>
-            <td class="mono"><strong style="color:var(--emerald)">${u.points}</strong></td>
+            <td class="lb-tracks">${(u.tracks || []).map((c) => `<span class="pill pill-muted">${esc(c)}</span>`).join(' ')}</td>
+            <td class="mono lb-stat lb-stat-nodes" data-label="${esc(t('colMilestones'))}">${u.verified_milestones}</td>
+            <td class="mono lb-stat lb-stat-prs" data-label="${esc(t('colPrs'))}">${u.merged_prs}</td>
+            <td class="mono lb-stat lb-stat-ci" data-label="${esc(t('colCi'))}">${u.passed_runs}${u.playground_attempts ? ` / PG:${u.playground_attempts}` : ''}</td>
+            <td class="mono lb-score"><strong style="color:var(--emerald)">${u.points}</strong></td>
           </tr>`;
         })
         .join('');
@@ -1750,32 +1791,41 @@
     document.getElementById('ci-count-badge').textContent = `${runs.length} runs`;
     const ciBody = document.getElementById('ci-runs-body');
     if (!runs.length) {
-      ciBody.innerHTML = `<tr><td colspan="6" class="muted center">${t('noRuns')}</td></tr>`;
+      ciBody.innerHTML = `<tr class="ci-empty-row"><td colspan="6" class="muted center">${t('noRuns')}</td></tr>`;
     } else {
       ciBody.innerHTML = runs
         .slice(0, 18)
         .map(
           (r) => `
           <tr>
-            <td><span class="pill pill-open">${esc(r.track_code)}</span> <span class="muted mono">${esc(r.repo)}</span></td>
-            <td class="mono">${esc(r.branch)} <span class="muted">(${esc(r.event)})</span></td>
-            <td><a href="${esc(r.url)}" target="_blank" rel="noopener"><span class="mono">${esc(r.sha)}</span> · ${esc(r.title)}</a></td>
-            <td class="mono">@${esc(r.actor)}</td>
-            <td>${renderCiBadge(r)}</td>
-            <td class="mono muted">${fmtTime(r.updated_at)}</td>
+            <td class="ci-track"><span class="pill pill-open">${esc(r.track_code)}</span> <span class="muted mono">${esc(r.repo)}</span></td>
+            <td class="mono ci-branch">${esc(r.branch)} <span class="muted">(${esc(r.event)})</span></td>
+            <td class="ci-commit"><a href="${esc(r.url)}" target="_blank" rel="noopener"><span class="mono">${esc(r.sha)}</span> · ${esc(r.title)}</a></td>
+            <td class="mono ci-actor">@${esc(r.actor)}</td>
+            <td class="ci-status">${renderCiBadge(r)}</td>
+            <td class="mono muted ci-time">${fmtTime(r.updated_at)}</td>
           </tr>`
         )
         .join('');
     }
   }
 
-  function renderAll(refit) {
+  function renderAll(refit, deferAppendix) {
+    const t0 = performance.now();
     applyTheme();
     applyStaticI18n();
     renderTrackTabs();
-    renderPriorArtAppendix();
-    renderAppendix();
     renderDagScene(Boolean(refit));
+    window.__MATH_FIRST_RENDER_MS__ = Number((performance.now() - t0).toFixed(2));
+    const doAppendix = () => {
+      renderPriorArtAppendix();
+      renderAppendix();
+    };
+    if (deferAppendix && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => setTimeout(doAppendix, 0));
+    } else {
+      doAppendix();
+    }
   }
 
   // Timeline playback controls
@@ -1857,10 +1907,37 @@
       btn.addEventListener('click', () => {
         const nextView = btn.getAttribute('data-view');
         if (!nextView || nextView === state.viewMode) return;
+        hideFolioTooltip();
         state.viewMode = nextView;
+        syncMobileSheet(false);
         applyStaticI18n();
         renderDagScene(nextView === 'dag');
       });
+    });
+
+    // Mobile Folio toolbar controls & bottom-sheet dismiss
+    document.getElementById('embed-f-layout')?.addEventListener('click', () => {
+      const curIsPortrait =
+        state.folioLayoutMode === 'portrait' ||
+        (state.folioLayoutMode !== 'landscape' && window.innerWidth < 700);
+      state.folioLayoutMode = curIsPortrait ? 'landscape' : 'portrait';
+      if (state.folioVp) state.folioVp.reset();
+      renderDagScene(false);
+    });
+    document.getElementById('embed-f-zoom-in')?.addEventListener('click', () => state.folioVp && state.folioVp.zoomIn());
+    document.getElementById('embed-f-zoom-out')?.addEventListener('click', () => state.folioVp && state.folioVp.zoomOut());
+    document.getElementById('embed-f-zoom-reset')?.addEventListener('click', () => state.folioVp && state.folioVp.reset());
+    document.getElementById('drawer-backdrop')?.addEventListener('click', () => {
+      if (state.viewMode === 'folio') state.selectedId = null;
+      syncMobileSheet(false);
+      if (state.viewMode === 'folio') renderDagScene(false);
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && state.mobileSheetOpen) {
+        if (state.viewMode === 'folio') state.selectedId = null;
+        syncMobileSheet(false);
+        if (state.viewMode === 'folio') renderDagScene(false);
+      }
     });
 
     document.getElementById('play-btn').addEventListener('click', () => {
@@ -1971,9 +2048,56 @@
       renderDagScene(true);
     });
 
+    // Touch Pan & Pinch-Zoom for DAG Mode on mobile
+    let tDrag = false;
+    let tSx = 0;
+    let tSy = 0;
+    let tPinchDist = 0;
+    let tPinchScale = 1;
+    wrap.addEventListener('touchstart', (e) => {
+      if (state.viewMode !== 'dag') return;
+      if (e.target.closest('button, a, .hud-stats, .track-ribbon, .hud-controls')) return;
+      if (e.touches.length === 2) {
+        tDrag = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        tPinchDist = Math.hypot(dx, dy) || 1;
+        tPinchScale = state.scale;
+      } else if (e.touches.length === 1) {
+        tDrag = true;
+        tSx = e.touches[0].clientX - state.tx;
+        tSy = e.touches[0].clientY - state.ty;
+      }
+    }, { passive: true });
+    wrap.addEventListener('touchmove', (e) => {
+      if (state.viewMode !== 'dag') return;
+      if (e.touches.length === 2 && tPinchDist > 0) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        state.scale = Math.min(2.2, Math.max(0.35, tPinchScale * (dist / tPinchDist)));
+        applyViewportTransform();
+      } else if (e.touches.length === 1 && tDrag) {
+        e.preventDefault();
+        state.tx = e.touches[0].clientX - tSx;
+        state.ty = e.touches[0].clientY - tSy;
+        applyViewportTransform();
+      }
+    }, { passive: false });
+    wrap.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) tPinchDist = 0;
+      if (e.touches.length === 0) tDrag = false;
+    }, { passive: true });
+
     window.addEventListener('resize', () => {
       updateTrackTabsScroll();
-      if (state.data && state.viewMode === 'dag') {
+      if (!isMobileViewport() && state.mobileSheetOpen) syncMobileSheet(false);
+      const nowPortrait = window.innerWidth < 700;
+      if (state.data && state.viewMode === 'folio' && nowPortrait !== state.lastIsPortrait) {
+        state.lastIsPortrait = nowPortrait;
+        renderDagScene(false);
+      } else if (state.data && state.viewMode === 'dag') {
         renderDagScene(true);
       }
     });
@@ -2004,9 +2128,16 @@
   wireControls();
   if (window.__ARENA_BOOTSTRAP__) {
     state.data = window.__ARENA_BOOTSTRAP__;
-    renderAll(true);
+    renderAll(true, true);
   } else {
     loadArena(true);
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'ARENA_UPDATED' && !state.playing) {
+        loadArena(false);
+      }
+    });
   }
   setInterval(() => {
     if (!state.playing) loadArena(false);

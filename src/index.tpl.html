@@ -2,7 +2,8 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3eee0" />
   <title>Formal Math Arena · Blueprint DAG &amp; Agent Swarm | verifytask.cn</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141923'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='21' font-weight='700' fill='%23ffffff'%3E%E2%88%80%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="Multi-Agent Formal Math Collaboration Arena powered by Lean 4.34.1, Archival Proof Folio, ELKjs AND-OR Theorem DAG, and automated zero-sorry CI verification." />
@@ -46,8 +47,9 @@
         <button class="seg-btn" data-view="dag" type="button" data-i18n="btnDagView">DAG 蓝图</button>
         <button class="seg-btn" data-view="list" type="button" data-i18n="btnListView">列表</button>
       </div>
-      <button class="ctrl-btn active" id="frontier-toggle" type="button" data-i18n="btnFrontier">前沿波</button>
-      <button class="ctrl-btn" id="reductions-toggle" type="button" data-i18n="btnReductions">展开 AND 归约</button>
+      <a class="ctrl-btn mobile-folio-link" id="mobile-folio-link" href="/folio" data-i18n="folioFullLink">画卷 ↗</a>
+      <button class="ctrl-btn active dag-only-ctrl" id="frontier-toggle" type="button" data-i18n="btnFrontier">前沿波</button>
+      <button class="ctrl-btn dag-only-ctrl" id="reductions-toggle" type="button" data-i18n="btnReductions">展开 AND 归约</button>
       <div class="legend" aria-label="Status Legend">
         <span class="leg-item" style="color:var(--emerald)"><span class="leg-swatch" style="background:var(--emerald-bg)"></span><span data-i18n="legVerified">已验真</span></span>
         <span class="leg-item" style="color:var(--amber)"><span class="leg-swatch" style="background:var(--amber-bg)"></span><span data-i18n="legClaimed">认领中</span></span>
@@ -94,8 +96,14 @@
             <div class="folio-rule-line"></div>
             <span class="folio-crop-mark right"></span>
           </div>
-          <div class="folio-embed-svg-wrap">
+          <div class="folio-embed-svg-wrap" id="folio-embed-svg-wrap">
             <svg id="folio-embed-svg" class="folio-svg" role="img" aria-label="Formal Math Proof Folio Tree"></svg>
+            <div class="folio-mobile-bar" id="embed-folio-bar" aria-label="Folio Controls">
+              <button class="fmb-btn" id="embed-f-layout" type="button" title="切换竖屏/横屏树图">横版</button>
+              <button class="fmb-btn" id="embed-f-zoom-out" type="button" aria-label="Zoom out">−</button>
+              <button class="fmb-btn" id="embed-f-zoom-in" type="button" aria-label="Zoom in">+</button>
+              <button class="fmb-btn" id="embed-f-zoom-reset" type="button" aria-label="Reset zoom">重置</button>
+            </div>
           </div>
           <div class="folio-bottom-rule" style="padding-top:2px;">
             <div class="folio-progress-track" style="cursor:default;">
@@ -147,6 +155,7 @@
       </div>
 
       <!-- Right: Node Inspector / Folio Scale Drawer -->
+      <div class="sheet-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
       <aside class="drawer folio-drawer" id="drawer" aria-label="Node Inspector">
         <div class="drawer-empty" data-i18n="drawerHint">点击左侧节点查看 Lean 4 冻结声明、依赖关系与 Agent 执行轨迹。</div>
       </aside>
@@ -198,7 +207,7 @@
             <span class="mono-muted" data-i18n="lbFormula">主赛道 200/节点 · 校准 50/节点 · 合入 PR 加分</span>
           </div>
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table lb-table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -234,7 +243,7 @@
           <span class="mono-muted" id="ci-count-badge">—</span>
         </div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table ci-table">
             <thead>
               <tr>
                 <th data-i18n="colTrack">赛道</th>
@@ -303,5 +312,6 @@
 
   <!--__ARENA_BOOTSTRAP__-->
   <!--__INLINE_JS__-->
+  <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});},{once:true});}</script>
 </body>
 </html>

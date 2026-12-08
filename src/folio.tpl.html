@@ -2,7 +2,8 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3eee0" />
   <title>Formal Proof Folio · Formal Math Arena | math.verifytask.cn</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b4776'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='21' font-weight='700' fill='%23f6f2e7'%3E%E2%88%80%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="Archival Formal Proof Folio tree visualization bound to live Formal Math Arena tracks (T0–T5) with theorem context &amp; SciencePedia links on math.verifytask.cn." />
@@ -34,9 +35,16 @@
 
     <!-- Primary 2-Column Folio Canvas (Tree Canopy + Right Scale Marginalia) -->
     <main class="folio-body">
-      <section class="folio-canvas-pane" aria-label="Formal Proof Tree Canvas">
+      <section class="folio-canvas-pane" id="folio-canvas-pane" aria-label="Formal Proof Tree Canvas">
         <svg id="folio-svg" class="folio-svg" role="img" aria-label="Formal Math Proof Tree"></svg>
+        <div class="folio-mobile-bar" id="folio-mobile-bar" aria-label="Folio Controls">
+          <button class="fmb-btn" id="folio-f-layout" type="button" title="切换竖屏/横屏树图">横版</button>
+          <button class="fmb-btn" id="folio-f-zoom-out" type="button" aria-label="Zoom out">−</button>
+          <button class="fmb-btn" id="folio-f-zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="fmb-btn" id="folio-f-zoom-reset" type="button" aria-label="Reset zoom">重置</button>
+        </div>
       </section>
+      <div class="sheet-backdrop" id="folio-sheet-backdrop" aria-hidden="true"></div>
       <aside class="folio-sidebar" id="folio-sidebar" aria-label="Track Proof Scale & Node Inspector"></aside>
     </main>
 
@@ -63,5 +71,6 @@
 
   <!--__ARENA_BOOTSTRAP__-->
   <!--__INLINE_JS__-->
+  <script>if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});},{once:true});}</script>
 </body>
 </html>
