@@ -17,6 +17,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from knowledge_base import (
+    CRYPTO_EXTRA_TRACKS,
+    CRYPTO_NODE_HUMAN_LABELS,
+    CRYPTO_PRIOR_ART,
+    NODE_CONTEXT,
+    SCIENCEPEDIA_HUB_EN,
+    SCIENCEPEDIA_HUB_ZH,
+    TRACK_CONTEXT,
+)
+
 ENV_PATH = Path(os.environ.get("MATH_ARENA_ENV_FILE", ".env"))
 CF_INFRA_PATH = Path(os.environ["CF_INFRA_PATH"]) if os.environ.get("CF_INFRA_PATH") else None
 LOCAL_OUT_DIR = Path(os.environ.get("MATH_ARENA_OUT_DIR", ".cache"))
@@ -215,6 +225,7 @@ TRACKS_META = [
             ],
         },
     },
+    *CRYPTO_EXTRA_TRACKS,
 ]
 
 # Verified public Lean 4 / Mathlib4 community prior art & reusable branches (checked via GitHub API 2026-12-08).
@@ -525,6 +536,7 @@ COMMUNITY_PRIOR_ART: dict[str, list[dict[str, Any]]] = {
             ],
         },
     ],
+    **CRYPTO_PRIOR_ART,
 }
 
 
@@ -687,6 +699,7 @@ NODE_HUMAN_LABELS: dict[tuple[str, str], dict[str, str]] = {
         "formula_zh": "𝔽_{2}^{8} → 𝔽_{2}^{8} 非经典谱 i ∈ {1, …, 12}（权重 0.45）",
         "formula_en": "Non-Classical Walsh Spectrum i ∈ {1, …, 12} (Weight 0.45)",
     },
+    **CRYPTO_NODE_HUMAN_LABELS,
 }
 
 
@@ -1233,6 +1246,7 @@ def build_track_graph(
                 edges.append({"from": d, "to": mid, "kind": "depends_on"})
 
         human_meta = NODE_HUMAN_LABELS.get((str(meta.get("id", "")), mid), {})
+        node_ctx = NODE_CONTEXT.get((str(meta.get("id", "")), mid))
         nodes.append({
             "id": mid,
             "kind": kind,
@@ -1241,6 +1255,7 @@ def build_track_graph(
             "title_en": human_meta.get("title_en") or m.get("title_en") or m.get("title") or mid,
             "formula_zh": human_meta.get("formula_zh") or "",
             "formula_en": human_meta.get("formula_en") or "",
+            "context": node_ctx,
             "raw_title": m.get("title") or mid,
             "file": m.get("file") or "",
             "target_prop": target_prop_str,
@@ -1291,6 +1306,7 @@ def build_track_graph(
 
     root_ids = [str(m["id"]) for m in milestones if not (m.get("depends_on") or [])]
     has_repo = meta.get("has_github_repo", True)
+    is_blueprint = meta.get("tier") == "blueprint"
     events.append({
         "seq": 0,
         "ts": earliest_commit_ts or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1300,12 +1316,20 @@ def build_track_graph(
         "summary": (
             f"{meta['code']} 题面冻结（Spec.lean + SHA-256），初始前沿开放：{', '.join(root_ids) or 'M0'}"
             if has_repo
-            else f"{meta['code']} Playground 通道 B 开放（零浮点精确代数校验），4 阶互斥见证开放：{', '.join(root_ids) or 'T1'}"
+            else (
+                f"{meta['code']} 现代密码学 Lean 4 形式化蓝图上线，初始前沿开放：{', '.join(root_ids) or 'C1'}"
+                if is_blueprint
+                else f"{meta['code']} Playground 通道 B 开放（零浮点精确代数校验），4 阶互斥见证开放：{', '.join(root_ids) or 'T1'}"
+            )
         ),
         "summary_en": (
             f"{meta['code']} Spec.lean frozen; initial frontier open: {', '.join(root_ids) or 'M0'}"
             if has_repo
-            else f"{meta['code']} Playground Channel B open (exact algebraic verifier); tiers open: {', '.join(root_ids) or 'T1'}"
+            else (
+                f"{meta['code']} Modern Cryptography Lean 4 blueprint open; initial frontier: {', '.join(root_ids) or 'C1'}"
+                if is_blueprint
+                else f"{meta['code']} Playground Channel B open (exact algebraic verifier); tiers open: {', '.join(root_ids) or 'T1'}"
+            )
         ),
     })
 
@@ -1863,6 +1887,7 @@ def collect_arena_snapshot() -> dict[str, Any]:
         meta_out = {k: v for k, v in meta.items() if k != "static_roadmap"}
         tracks.append({
             **meta_out,
+            "context": TRACK_CONTEXT.get(repo),
             "repo_full": f"{ORG}/{repo}" if has_repo else None,
             "repo_url": (repo_info.get("html_url") or f"https://github.com/{ORG}/{repo}") if has_repo else None,
             "private": bool(repo_info.get("private", True)) if has_repo else False,
@@ -1923,6 +1948,10 @@ def collect_arena_snapshot() -> dict[str, Any]:
         "org_url": f"https://github.com/{ORG}",
         "site_url": SITE_URL,
         "rh_board_url": RH_BOARD_URL,
+        "sciencepedia_hub": {
+            "zh": SCIENCEPEDIA_HUB_ZH,
+            "en": SCIENCEPEDIA_HUB_EN,
+        },
         "summary": {
             "track_count": len(tracks),
             "total_milestones": total_milestones,

@@ -34,6 +34,18 @@
       zhTag: 'Walsh 振幅分布与精确代数见证',
       enTag: 'Quadratic APN & Exact Integer FWHT',
     },
+    't4-pubkey-ecc': {
+      numeral: 'FOLIO VI',
+      symbol: 'RSA · DH · ECC',
+      zhTag: '现代公钥密码与椭圆曲线',
+      enTag: 'Public-Key Number Theory & ECC',
+    },
+    't5-sym-zk': {
+      numeral: 'FOLIO VII',
+      symbol: 'AES · SHA · ZKP',
+      zhTag: '对称密码、哈希与零知识证明',
+      enTag: 'Symmetric Ciphers, Hashing & ZKP',
+    },
   };
 
   const NODE_HUMAN_CATALOG = {
@@ -193,6 +205,78 @@
       formula_zh: '𝔽_{2}^{8} → 𝔽_{2}^{8} 非经典谱 i ∈ {1, …, 12}（权重 0.45）',
       formula_en: 'Non-Classical Walsh Spectrum i ∈ {1, …, 12}',
     },
+    't4-pubkey-ecc:C1': {
+      title_zh: '欧拉定理与 RSA 模逆元',
+      title_en: "Euler's Theorem & RSA Inverse",
+      formula_zh: 'a^{φ(N)} ≡ 1 (mod N) · ed ≡ 1 (mod φ(N))',
+      formula_en: 'a^{φ(N)} ≡ 1 (mod N), ed ≡ 1 (mod φ(N))',
+    },
+    't4-pubkey-ecc:C2': {
+      title_zh: '中国剩余定理与 RSA-CRT',
+      title_en: 'Chinese Remainder Theorem & RSA-CRT',
+      formula_zh: 'ℤ/pqℤ ≅ ℤ/pℤ × ℤ/qℤ · 全明文正确性',
+      formula_en: 'ℤ/pqℤ ≅ ℤ/pℤ × ℤ/qℤ · All-Message RSA',
+    },
+    't4-pubkey-ecc:C3': {
+      title_zh: 'Diffie–Hellman 与离散对数',
+      title_en: 'Diffie–Hellman & Discrete Log',
+      formula_zh: 'g^{ab} = (g^{a})^{b} = (g^{b})^{a} · CDH/DLP',
+      formula_en: 'g^{ab} = (g^{a})^{b} = (g^{b})^{a} · CDH/DLP',
+    },
+    't4-pubkey-ecc:C4': {
+      title_zh: '椭圆曲线群律与结合律',
+      title_en: 'Elliptic Curve Group Law',
+      formula_zh: 'E(𝔽_{p}): y^{2} = x^{3} + ax + b 构成阿贝尔群',
+      formula_en: 'E(𝔽_{p}): y^{2} = x^{3} + ax + b Abelian Group',
+    },
+    't4-pubkey-ecc:C5': {
+      title_zh: 'ECDLP 与双线性配对',
+      title_en: 'ECDLP & Bilinear Pairings',
+      formula_zh: 'Q = [k]P · e(aP, bQ) = e(P, Q)^{ab}',
+      formula_en: 'Q = [k]P · e(aP, bQ) = e(P, Q)^{ab}',
+    },
+    't4-pubkey-ecc:C6': {
+      title_zh: '现代公钥密码核心定理体系',
+      title_en: 'Modern Public-Key Foundations (RSA · DH · ECC)',
+      formula_zh: 'RSA 分解 · DH 离散对数 · ECC 群律与配对（Shor 迁移界 → T2）',
+      formula_en: 'RSA Factoring · DH DLP · ECC Group Law & Pairings',
+    },
+    't5-sym-zk:S1': {
+      title_zh: '有限域逆元与 AES S 盒',
+      title_en: 'GF(2^{8}) Inversion & AES S-Box',
+      formula_zh: '𝔽_{2}^{8} 乘法逆元 + 仿射变换 · SPN 可逆性',
+      formula_en: '𝔽_{2}^{8} Inversion + Affine Map · SPN Bijection',
+    },
+    't5-sym-zk:S2': {
+      title_zh: '差分/线性分析与宽轨迹界',
+      title_en: 'Differential/Linear & Wide Trail',
+      formula_zh: 'δ(S) ≤ 4 · 4 轮活跃 S 盒 ≥ 25（联动 T3-B）',
+      formula_en: 'δ(S) ≤ 4 · 4-Round Active S-Boxes ≥ 25 (T3-B)',
+    },
+    't5-sym-zk:S3': {
+      title_zh: '抗碰撞哈希：MD 与海绵结构',
+      title_en: 'Collision-Resistant Hash: MD & Sponge',
+      formula_zh: '压缩函数抗碰撞 ⇒ SHA-256 / SHA-3 归约',
+      formula_en: 'Compression CR ⇒ SHA-256 / SHA-3 Reduction',
+    },
+    't5-sym-zk:S4': {
+      title_zh: 'Schwartz–Zippel 多项式引理',
+      title_en: 'Schwartz–Zippel Polynomial Lemma',
+      formula_zh: 'Pr[P(r) = 0] ≤ d / |S|（KZG / FRI 核心）',
+      formula_en: 'Pr[P(r) = 0] ≤ d / |S| (KZG / FRI Core)',
+    },
+    't5-sym-zk:S5': {
+      title_zh: 'Sigma 协议与 Fiat–Shamir',
+      title_en: 'Sigma Protocols & Fiat–Shamir',
+      formula_zh: '三轮零知识 + 随机预言机 ⇒ NIZK / Schnorr',
+      formula_en: '3-Move HVZK + Hash Oracle ⇒ NIZK / Schnorr',
+    },
+    't5-sym-zk:S6': {
+      title_zh: '对称密码、哈希与零知识体系',
+      title_en: 'Symmetric, Hash & Zero-Knowledge Foundations',
+      formula_zh: 'AES 宽轨迹 · SHA 抗碰撞 · Schwartz–Zippel + Fiat–Shamir',
+      formula_en: 'AES Wide Trail · SHA CR · Schwartz–Zippel + Fiat–Shamir',
+    },
   };
 
   const PRIOR_ART_DISPLAY = {
@@ -210,6 +294,14 @@
     'PA-ZAU-2': { zh: 'Ozols 端到端 SIC', en: 'Ozols SIC Existence' },
     'PA-APN-1': { zh: 'APN 线性度上界', en: 'APN Linearity Bounds' },
     'PA-APN-2': { zh: '奇维 Parseval 谱', en: 'Odd Parseval & Lifts' },
+    'PA-PK-1': { zh: 'Mathlib 椭圆曲线与数论', en: 'Mathlib ECC & Number Theory' },
+    'PA-PK-2': { zh: 'RSA 与 ElGamal 语义安全', en: 'RSA & ElGamal Security' },
+    'PA-PK-3': { zh: '纯 Lean 4 RSA 第一性证明', en: 'First-Principles RSA' },
+    'PA-PK-4': { zh: '椭圆曲线与 ECDLP 形式化', en: 'Elliptic Curves & ECDLP' },
+    'PA-ZK-1': { zh: 'ArkLib 零知识证明库', en: 'ArkLib SNARK Library' },
+    'PA-ZK-2': { zh: 'VCVio 博弈密码框架', en: 'VCVio Game-Based Crypto' },
+    'PA-ZK-3': { zh: 'Proven-ZK 电路验证库', en: 'Proven-ZK Circuits' },
+    'PA-ZK-4': { zh: '有限域与哈希/签名核验', en: 'Finite Fields & SHA-256' },
   };
 
   const MINERAL_PALETTE = [
@@ -604,7 +696,10 @@
 
     const eventsCount = ((graph && graph.events) || []).length;
     const pgAttempts = Number((track && track.playground && track.playground.total_attempts) || 0);
-    const isLean = track && track.has_github_repo !== false;
+    const isBlueprint = Boolean(track && track.tier === 'blueprint');
+    const isLean = Boolean(
+      track && (track.has_github_repo !== false || String(track.lean_toolchain || '').toLowerCase().includes('lean'))
+    );
 
     return {
       fileCount: fileSet.size || primaryNodes.length,
@@ -622,6 +717,7 @@
       eventsCount,
       pgAttempts,
       isLean,
+      isBlueprint,
     };
   }
 
@@ -1121,7 +1217,11 @@
 
       // Node interactions
       const ttHeadText = `${node.id} · ${plainMathText(disp.title)}`;
-      const ttBodyText = `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}`;
+      const nodeValRaw = node.context && (lang === 'en' ? node.context.value_en : node.context.value_zh);
+      const nodeValShort = nodeValRaw
+        ? (plainMathText(nodeValRaw).length > 62 ? plainMathText(nodeValRaw).slice(0, 61) + '…' : plainMathText(nodeValRaw))
+        : '';
+      const ttBodyText = `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}${nodeValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${nodeValShort}` : ''}`;
       nodeG.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onSelectNode(node.id);
@@ -1325,7 +1425,11 @@
     );
 
     const rootTtHead = `${rootNode.id} (${lang === 'en' ? 'Main Goal' : '主定理目标'}) · ${plainMathText(rootTitleStr)}`;
-    const rootTtBody = `${plainMathText(rootDisp.formula)}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}${lang === 'en' ? ' pt' : ' 分'}`;
+    const rootValRaw = rootNode.context && (lang === 'en' ? rootNode.context.value_en : rootNode.context.value_zh);
+    const rootValShort = rootValRaw
+      ? (plainMathText(rootValRaw).length > 64 ? plainMathText(rootValRaw).slice(0, 63) + '…' : plainMathText(rootValRaw))
+      : '';
+    const rootTtBody = `${plainMathText(rootDisp.formula)}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}${lang === 'en' ? ' pt' : ' 分'}${rootValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${rootValShort}` : ''}`;
     rootG.addEventListener('click', (ev) => {
       ev.stopPropagation();
       onSelectNode(rootNode.id);
@@ -1361,7 +1465,12 @@
       'font-weight': '500',
       'letter-spacing': '0.04em',
     });
-    if (metrics.isLean) {
+    if (metrics.isBlueprint) {
+      footerCaption.textContent =
+        lang === 'en'
+          ? `Modern Cryptography Lean 4 Blueprint · ${metrics.fileCount} Core Theorem Modules & Community Priors`
+          : `现代密码学 Lean 4 形式化蓝图 · ${metrics.fileCount} 个核心定理模块与社区基准联动`;
+    } else if (metrics.isLean) {
       footerCaption.textContent =
         lang === 'en'
           ? `Underlying Spec & Proof Modules · ${metrics.fileCount} Lean Files Interlocked (${metrics.verifiedCount}/${metrics.totalNodes} Verified)`
@@ -1545,6 +1654,77 @@
     }
   }
 
+  function renderSciencePediaPills(spList, lang = 'zh', variant = 'folio', includeHub = false) {
+    const items = Array.isArray(spList) ? spList : [];
+    const isEn = lang === 'en';
+    const hubUrl = isEn ? 'https://www.bohrium.com/en/sciencepedia' : 'https://www.bohrium.com/sciencepedia';
+    const pillCls = variant === 'drawer' ? 'sp-pill' : 'folio-sp-pill';
+    const hasNonExact = items.some((it) => it && it.exact === false);
+    const pills = items.map((it) => {
+      const lbl = isEn ? it.label_en || it.label_zh : it.label_zh || it.label_en;
+      const relTag = it.exact === false ? `<span class="sp-rel-tag">${isEn ? 'Related' : '关联'}</span>` : '';
+      return `<a class="${pillCls}${it.exact === false ? ' is-related' : ''}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" title="${esc(
+        isEn ? 'Open verified Bohrium SciencePedia entry' : '前往 Bohrium SciencePedia 科学百科词条'
+      )}"><span class="sp-dot"></span><span>${formatMathHtml(lbl)}</span>${relTag}<span class="sp-ext">↗</span></a>`;
+    });
+    if (includeHub || hasNonExact || !items.length) {
+      pills.push(
+        `<a class="${pillCls} is-hub" href="${esc(hubUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(
+          isEn ? 'Browse Bohrium SciencePedia encyclopedia' : '打开 Bohrium SciencePedia 百科主页检索更多定理'
+        )}"><span>${isEn ? 'SciencePedia Hub' : 'SciencePedia 百科'}</span><span class="sp-ext">↗</span></a>`
+      );
+    }
+    return pills.join('');
+  }
+
+  function renderContextCardHtml(ctx, lang = 'zh', variant = 'folio') {
+    if (!ctx) return '';
+    const isEn = lang === 'en';
+    const bg = isEn ? ctx.background_en || ctx.background_zh : ctx.background_zh || ctx.background_en;
+    const val = isEn ? ctx.value_en || ctx.value_zh : ctx.value_zh || ctx.value_en;
+    const domain = isEn ? ctx.domain_en || ctx.domain_zh : ctx.domain_zh || ctx.domain_en;
+    const spHtml = renderSciencePediaPills(ctx.sciencepedia, lang, variant, variant === 'folio-overview');
+
+    if (variant === 'drawer') {
+      return `
+        <div class="drawer-context-card">
+          <div class="drawer-ctx-head">
+            <span class="sec-label" style="margin:0;">${isEn ? 'Why It Matters · Background & Value' : '为什么关心 · 定理背景与应用价值'}</span>
+            ${domain ? `<span class="pill pill-muted">${esc(domain)}</span>` : ''}
+          </div>
+          ${bg ? `<div class="drawer-ctx-row"><span class="drawer-ctx-tag">${isEn ? 'Context' : '来龙去脉'}</span><span>${formatMathHtml(bg)}</span></div>` : ''}
+          ${val ? `<div class="drawer-ctx-row is-value"><span class="drawer-ctx-tag">${isEn ? 'Value' : '应用价值'}</span><span>${formatMathHtml(val)}</span></div>` : ''}
+          ${
+            spHtml
+              ? `<div class="drawer-sp-row">
+                  <span class="drawer-sp-lbl">SciencePedia</span>
+                  <div class="sp-links">${spHtml}</div>
+                </div>`
+              : ''
+          }
+        </div>`;
+    }
+
+    const compact = variant === 'folio-overview';
+    return `
+      <div class="folio-context-card${compact ? ' is-overview' : ''}">
+        <div class="folio-ctx-head">
+          <span class="folio-ctx-title">${isEn ? 'WHY IT MATTERS' : '为什么关心这个定理'}</span>
+          ${domain ? `<span class="folio-ctx-domain">${esc(domain)}</span>` : ''}
+        </div>
+        ${bg ? `<div class="folio-ctx-row"><span class="folio-ctx-k">${isEn ? 'Origin' : '背景'}</span><span class="folio-ctx-v">${formatMathHtml(bg)}</span></div>` : ''}
+        ${val ? `<div class="folio-ctx-row is-value"><span class="folio-ctx-k">${isEn ? 'Value' : '价值'}</span><span class="folio-ctx-v">${formatMathHtml(val)}</span></div>` : ''}
+        ${
+          spHtml
+            ? `<div class="folio-sp-block">
+                <div class="folio-sp-label">SciencePedia ${isEn ? 'Linked Entries' : '科学百科联动'}</div>
+                <div class="folio-sp-links">${spHtml}</div>
+              </div>`
+            : ''
+        }
+      </div>`;
+  }
+
   function renderFolioSidebar(container, opts) {
     const {
       track,
@@ -1708,8 +1888,15 @@
           </div>`
         : '';
 
+      const trackContextHtml = renderContextCardHtml(track.context, lang, 'folio-overview');
+      const spHubUrl = lang === 'en' ? 'https://www.bohrium.com/en/sciencepedia' : 'https://www.bohrium.com/sciencepedia';
+      const spBtn = `<a class="folio-action-link" href="${esc(
+        (track.context && track.context.sciencepedia && track.context.sciencepedia[0] && track.context.sciencepedia[0].url) || spHubUrl
+      )}" target="_blank" rel="noopener noreferrer">SciencePedia ↗</a>`;
+
       container.innerHTML = `
         <div class="folio-ribbon">${esc(ribbonTitle)}</div>
+        ${trackContextHtml}
         <div class="folio-kpi-list">
           <div class="folio-kpi-block">
             <div class="folio-kpi-num is-blue">${m.fileCount.toLocaleString()}</div>
@@ -1730,7 +1917,7 @@
         ${priorArtHtml}
         <div class="folio-side-footer">
           <div class="folio-side-hint">${esc(hintText)}</div>
-          <div class="folio-side-actions">${pgBtn}${repoBtn}${dashBtn}</div>
+          <div class="folio-side-actions">${spBtn}${pgBtn}${repoBtn}${dashBtn}</div>
         </div>
       `;
       container.querySelectorAll('[data-jump]').forEach((btn) => {
@@ -1804,6 +1991,8 @@
           .join('')
       : `<div class="folio-side-hint">${lang === 'en' ? 'No verification trace recorded yet.' : '当前节点尚无 PR 或 Agent 验真记录。'}</div>`;
 
+    const nodeContextHtml = renderContextCardHtml(selectedNode.context || track.context, lang, 'folio-node');
+
     container.innerHTML = `
       <div class="folio-ribbon inspector-mode">
         <span>${esc(selectedNode.id)} · ${esc(statusLabel(st, lang))}</span>
@@ -1816,6 +2005,8 @@
         ${selectedNode.points ? `<span class="folio-badge claimed">${selectedNode.points} ${lang === 'en' ? 'pt' : '分'}</span>` : ''}
         ${rj > 0 ? `<span class="folio-badge reject">${lang === 'en' ? `${rj} Blocked` : `拦截 ${rj}`}</span>` : ''}
       </div>
+
+      ${nodeContextHtml}
 
       <div class="folio-insp-sec">
         <div class="folio-insp-sec-title">${lang === 'en' ? 'Attribution & Dependencies' : '归属与逻辑依赖'}</div>
@@ -1863,5 +2054,7 @@
     estimateVisualWidth,
     truncateVisual,
     humanizeIdentifier,
+    renderContextCardHtml,
+    renderSciencePediaPills,
   };
 })();

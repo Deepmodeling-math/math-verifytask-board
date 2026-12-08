@@ -122,6 +122,8 @@
       ? `LEAN ${tcRaw.split('v').pop()}`
       : tcRaw.includes('FWHT')
       ? 'EXACT FWHT'
+      : tcRaw.toLowerCase().includes('blueprint')
+      ? 'LEAN 4 BLUEPRINT'
       : tcRaw.toUpperCase();
     if (edEl) edEl.innerHTML = `${fmtHtml(meta.symbol)} · ${tcLabel} · FORMAL PROOF FOLIO`;
     if (langBtn) langBtn.textContent = state.lang === 'en' ? '中文' : 'EN';

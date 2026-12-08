@@ -1013,6 +1013,11 @@
         ? window.MathFolioRenderer.statusLabel(st, state.lang)
         : st.toUpperCase();
 
+    const drawerContextHtml =
+      window.MathFolioRenderer && window.MathFolioRenderer.renderContextCardHtml
+        ? window.MathFolioRenderer.renderContextCardHtml(node.context || track.context, state.lang, 'drawer')
+        : '';
+
     el.innerHTML = `
       <div class="drawer-head">
         <div class="drawer-id-row">
@@ -1022,6 +1027,8 @@
         <h3 class="drawer-title">${fmtMathHtml(disp.title)}</h3>
         ${disp.formula ? `<div class="drawer-formula">${fmtMathHtml(disp.formula)}</div>` : ''}
       </div>
+
+      ${drawerContextHtml}
 
       <div>
         <div class="sec-label">${t('secMeta')}</div>
@@ -1112,6 +1119,12 @@
           : state.lang === 'zh'
           ? '起始引理（无前置）'
           : 'Root Lemma';
+        const ctx = n.context || track.context;
+        const valText = ctx ? (state.lang === 'zh' ? ctx.value_zh || ctx.value_en : ctx.value_en || ctx.value_zh) : '';
+        const firstSp = ctx && Array.isArray(ctx.sciencepedia) && ctx.sciencepedia[0] ? ctx.sciencepedia[0] : null;
+        const spBadge = firstSp
+          ? `<a class="list-sp-link" href="${esc(firstSp.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">SciencePedia · ${fmtMathHtml(state.lang === 'zh' ? firstSp.label_zh : firstSp.label_en)} ↗</a>`
+          : '';
         return `
           <div class="list-node-card ${st} ${sel}" data-id="${esc(n.id)}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1120,6 +1133,8 @@
             </div>
             <div style="font-family:var(--font-serif);font-weight:700;font-size:14.5px;color:var(--ink);">${fmtMathHtml(disp.title)}</div>
             <div class="math-expr" style="font-size:12px;color:var(--ink-2);line-height:1.4;">${fmtMathHtml(disp.formula)}</div>
+            ${valText ? `<div class="list-value-teaser">${fmtMathHtml(valText)}</div>` : ''}
+            ${spBadge ? `<div>${spBadge}</div>` : ''}
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--ink-3);margin-top:auto;padding-top:4px;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(depSummary)}</span>
               <span style="flex-shrink:0;">${owner ? esc(owner.display_name) : ''}</span>
@@ -1158,7 +1173,7 @@
     document.getElementById('ribbon-title').innerHTML = fmtMathHtml(isZh ? track.title_zh : track.title_en);
     document.getElementById('ribbon-toolchain').textContent = track.lean_toolchain || 'lean4:v4.34.1';
     document.getElementById('ribbon-ci').innerHTML = (!track.repo_url && !track.main_ci)
-      ? `<span class="pill pill-open">Playground Exact Verifier</span>`
+      ? `<span class="pill pill-open">${track.tier === 'blueprint' ? (isZh ? '现代密码学 Lean 4 蓝图' : 'Crypto Lean 4 Blueprint') : 'Playground Exact Verifier'}</span>`
       : renderCiBadge(track.main_ci);
     const repoLink = document.getElementById('ribbon-repo');
     if (track.repo_url) {
@@ -1167,9 +1182,14 @@
     } else {
       repoLink.style.display = 'none';
     }
+    const pgRibbonLink = document.getElementById('ribbon-pg');
     if (track.playground_url) {
-      document.getElementById('ribbon-pg').href = track.playground_url;
+      pgRibbonLink.href = track.playground_url;
+      pgRibbonLink.style.display = '';
       document.getElementById('top-pg-link').href = track.playground_url;
+    } else {
+      pgRibbonLink.style.display = 'none';
+      document.getElementById('top-pg-link').href = 'https://play.bohrium.com/challenges';
     }
 
     // Enable/disable AND-reduction button based on whether track has reductions
@@ -1253,6 +1273,8 @@
         ? `LEAN ${tcRaw.split('v').pop()}`
         : tcRaw.includes('FWHT')
         ? 'EXACT FWHT'
+        : tcRaw.toLowerCase().includes('blueprint')
+        ? 'LEAN 4 BLUEPRINT'
         : tcRaw.toUpperCase();
       if (edEl) edEl.innerHTML = `${fmtMathHtml(fMeta.symbol)} · ${tcLabel} · FORMAL PROOF FOLIO`;
       if (fullLink) fullLink.href = `/folio?track=${encodeURIComponent(track.id)}`;
