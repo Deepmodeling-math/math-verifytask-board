@@ -6,7 +6,7 @@
   const FOLIO_TRACK_META = {
     't0-ekr': {
       numeral: 'FOLIO I',
-      symbol: 'EKR(n,k,d)',
+      symbol: 'EKR(n, k, d)',
       zhTag: '极值组合与 Kneser 谱闭环',
       enTag: 'Extremal Combinatorics & Kneser Spectrum',
     },
@@ -18,22 +18,198 @@
     },
     't2-crypto': {
       numeral: 'FOLIO III',
-      symbol: 'SIS / LWE',
+      symbol: 'Λ_{q}^{⊥}(A) · SIS/LWE',
       zhTag: '后量子格密码核心规约',
       enTag: 'Post-Quantum Lattice Reductions',
     },
     't3-qinfo-zauner': {
       numeral: 'FOLIO IV',
-      symbol: 'SIC-POVM',
+      symbol: 'SIC-POVM · d ≥ 2',
       zhTag: 'Weyl–Heisenberg 基准与充要刻画',
       enTag: 'Weyl–Heisenberg SIC-POVM Architecture',
     },
     't3-apn-walsh': {
       numeral: 'FOLIO V',
-      symbol: 'F₂ⁿ APN',
+      symbol: '𝔽_{2}^{n} APN',
       zhTag: 'Walsh 振幅分布与精确代数见证',
       enTag: 'Quadratic APN & Exact Integer FWHT',
     },
+  };
+
+  const NODE_HUMAN_CATALOG = {
+    't0-ekr:M0': {
+      title_zh: '子集度数基础校准',
+      title_en: 'Subset Degree Calibration',
+      formula_zh: 'deg(D) ≤ |F|，deg(∅) = |F|',
+      formula_en: 'deg(D) ≤ |F|, deg(∅) = |F|',
+    },
+    't0-ekr:M1': {
+      title_zh: '组合建模与双重计数',
+      title_en: 'Double Counting & Degree Bound',
+      formula_zh: 'd-度求和恒等式与平均度上界',
+      formula_en: 'd-Degree Sum & Upper Bound',
+    },
+    't0-ekr:M2': {
+      title_zh: 'Kneser 图谱与独立数界',
+      title_en: 'Kneser Graph Spectrum Bound',
+      formula_zh: 'KG(n, k) 谱与 Hoffman–Lovász 界',
+      formula_en: 'KG(n, k) & Hoffman–Lovász Bound',
+    },
+    't0-ekr:M3': {
+      title_zh: '加权伪邻接算子矛盾',
+      title_en: 'Pseudo-Adjacency Contradiction',
+      formula_zh: '排除高最小 d-度相交集族',
+      formula_en: 'No High Min d-Degree Family',
+    },
+    't0-ekr:M4': {
+      title_zh: '二项式与特征值比值界',
+      title_en: 'Binomial & Eigenvalue Bounds',
+      formula_zh: '二项式系数单调与谱比估计',
+      formula_en: 'Binomial Ratio Inequalities',
+    },
+    't0-ekr:M5': {
+      title_zh: 'Huang–Zhang d-度 EKR 主定理',
+      title_en: 'Huang–Zhang d-Degree EKR Theorem',
+      formula_zh: '相交 k-一致集族的最小 d-度极值界（定理 1.1）',
+      formula_en: 'Extremal Min d-Degree Bound for Intersecting k-Families',
+    },
+    't1-goldbach:M0': {
+      title_zh: '素数分解基础校准',
+      title_en: 'Small Cases & Calibration',
+      formula_zh: '4 = 2 + 2，6 = 3 + 3 与平移归约',
+      formula_en: '4 = 2 + 2, 6 = 3 + 3 & Shifts',
+    },
+    't1-goldbach:M1': {
+      title_zh: '哥猜计数正性等价',
+      title_en: 'Counting Positivity Equivalence',
+      formula_zh: 'r_{2}(n) > 0 ⇔ n 可表为两素数之和',
+      formula_en: 'r_{2}(n) > 0 ⇔ n = p + q',
+    },
+    't1-goldbach:M2': {
+      title_zh: '二元推三元弱哥猜',
+      title_en: 'Binary ⇒ Ternary Reduction',
+      formula_zh: '强哥猜 ⇒ 奇数 n ≥ 7 为三素数之和',
+      formula_en: 'Strong ⇒ Odd n ≥ 7 Sum of 3 Primes',
+    },
+    't1-goldbach:M3': {
+      title_zh: '千以内有限区间验证',
+      title_en: 'Bounded Verification (n ≤ 1000)',
+      formula_zh: '∀ 偶数 4 ≤ n ≤ 1000 成立',
+      formula_en: '∀ even 4 ≤ n ≤ 1000',
+    },
+    't1-goldbach:M4': {
+      title_zh: '陈景润定理 (1 + 2)',
+      title_en: "Chen's Theorem (1 + 2)",
+      formula_zh: '2n = p + P_{2}（线性加权筛法）',
+      formula_en: '2n = p + P_{2} (Linear Sieve)',
+    },
+    't1-goldbach:M5': {
+      title_zh: '强哥德巴赫猜想',
+      title_en: 'Strong Goldbach Conjecture',
+      formula_zh: '∀ 偶数 2n ≥ 4，∃ 素数 p, q 使 2n = p + q',
+      formula_en: '∀ even 2n ≥ 4, ∃ primes p, q with 2n = p + q',
+    },
+    't2-crypto:M0': {
+      title_zh: '格范数与原点校准',
+      title_en: 'Norm & Lattice Origin Calibration',
+      formula_zh: '‖0‖_{1} = 0，0 ∈ Λ_{q}^{⊥}(A) 与单调性',
+      formula_en: '‖0‖_{1} = 0, 0 ∈ Λ_{q}^{⊥}(A)',
+    },
+    't2-crypto:M1': {
+      title_zh: 'q-进正交格子群封闭性',
+      title_en: 'q-ary Lattice Subgroup Closure',
+      formula_zh: 'Λ_{q}^{⊥}(A) 对加法与取反封闭',
+      formula_en: 'Subgroup Closure of Λ_{q}^{⊥}(A)',
+    },
+    't2-crypto:M2': {
+      title_zh: '格向量范数不等式',
+      title_en: 'Lattice Norm Inequalities',
+      formula_zh: '‖x‖_{2}^{2} ≤ ‖x‖_{1}^{2} 且 ‖x‖_{∞} ≤ ‖x‖_{1}',
+      formula_en: 'ℓ_{2}^{2} ≤ ℓ_{1}^{2} and ℓ_{∞} ≤ ℓ_{1}',
+    },
+    't2-crypto:M3': {
+      title_zh: 'Ajtai 鸽笼短向量存在',
+      title_en: 'Ajtai Pigeonhole Short Vector',
+      formula_zh: '2^{m} > q^{n} ⇒ Λ_{q}^{⊥}(A) 含非零短向量',
+      formula_en: 'Short Vector in Λ_{q}^{⊥}(A)',
+    },
+    't2-crypto:M4': {
+      title_zh: 'LWE 加法同态与噪声界',
+      title_en: 'LWE Homomorphism & Noise Bound',
+      formula_zh: '密文线性组合与误差增长控制',
+      formula_en: 'Additive Homomorphism & Error Bound',
+    },
+    't2-crypto:M5': {
+      title_zh: 'SIS 欧氏短向量存在定理',
+      title_en: 'SIS Euclidean Existence Theorem',
+      formula_zh: '2^{m} > q^{n} ⇒ ∃ x ≠ 0 ∈ Λ_{q}^{⊥}(A)，‖x‖_{2}^{2} ≤ m',
+      formula_en: '2^{m} > q^{n} ⇒ ∃ x ≠ 0 ∈ Λ_{q}^{⊥}(A), ‖x‖_{2}^{2} ≤ m',
+    },
+    't3-qinfo-zauner:M1': {
+      title_zh: '量子比特 (d = 2) 基准态',
+      title_en: 'Qubit (d = 2) SIC Fiducial',
+      formula_zh: 'ℂ^{2} 精确 Weyl–Heisenberg 基准向量',
+      formula_en: 'Exact Fiducial Vector in ℂ^{2}',
+    },
+    't3-qinfo-zauner:M2': {
+      title_zh: 'Bos–Waldron 定理必要性',
+      title_en: 'Bos–Waldron Thm. 2.1 Necessity',
+      formula_zh: 'SIC-POVM ⇒ 重叠框架势达到下界',
+      formula_en: 'SIC-POVM ⇒ Overlap Characterization',
+    },
+    't3-qinfo-zauner:M3': {
+      title_zh: 'Bos–Waldron 定理充分性',
+      title_en: 'Bos–Waldron Thm. 2.1 Sufficiency',
+      formula_zh: '重叠条件 ⇒ 任意维 d ≥ 1 SIC 成立',
+      formula_en: 'Overlap Condition ⇒ SIC for d ≥ 1',
+    },
+    't3-qinfo-zauner:M4': {
+      title_zh: 'Zauner 猜想（任意有限维）',
+      title_en: "Zauner's Conjecture (All d ≥ 2)",
+      formula_zh: '∀ 有限维 d ≥ 2，Weyl–Heisenberg SIC 基准态存在性',
+      formula_en: 'Weyl–Heisenberg SIC Fiducial for All d ≥ 2',
+    },
+    't3-apn-walsh:T1': {
+      title_zh: '6 维非经典二次 APN 见证',
+      title_en: 'n = 6 Non-Classical Quadratic APN',
+      formula_zh: '𝔽_{2}^{6} · 谱 [0^{46}, 2^{16}, 4^{1}]',
+      formula_en: '𝔽_{2}^{6} · Spectrum [0^{46}, 2^{16}, 4^{1}]',
+    },
+    't3-apn-walsh:T2': {
+      title_zh: '8 维经典二次 APN 见证',
+      title_en: 'n = 8 Classical Quadratic APN',
+      formula_zh: 'i = 17 · 谱 [0^{170}, 2^{85}]',
+      formula_en: 'i = 17 · Spectrum [0^{170}, 2^{85}]',
+    },
+    't3-apn-walsh:T3': {
+      title_zh: '8 维已知非经典 APN 见证',
+      title_en: 'n = 8 Known Non-Classical APN',
+      formula_zh: 'i ∈ {13, …, 16} · 精确整数 FWHT',
+      formula_en: 'i ∈ {13, …, 16} · Exact Integer FWHT',
+    },
+    't3-apn-walsh:T4': {
+      title_zh: '8 维二次 APN 前沿问题 6.1',
+      title_en: 'Open Frontier APN (n = 8, Problem 6.1)',
+      formula_zh: '𝔽_{2}^{8} → 𝔽_{2}^{8} 非经典谱 i ∈ {1, …, 12}（权重 0.45）',
+      formula_en: 'Non-Classical Walsh Spectrum i ∈ {1, …, 12}',
+    },
+  };
+
+  const PRIOR_ART_DISPLAY = {
+    'PA-GB-1': { zh: '强哥猜开放路线图', en: 'Strong Goldbach Roadmap' },
+    'PA-GB-2': { zh: '陈景润 1+2 形式化', en: 'Chen 1+2 Formalization' },
+    'PA-GB-3': { zh: '例外集 0.345 指数界', en: 'Exceptional Set 0.345' },
+    'PA-GB-4': { zh: '圆法主次弧工具库', en: 'Circle Method Toolkit' },
+    'PA-GB-5': { zh: '三素数弱哥猜证明', en: 'Ternary Goldbach Proof' },
+    'PA-GB-6': { zh: '素数定理与筛法库', en: 'PNT+ & Selberg Sieve' },
+    'PA-EKR-1': { zh: 'Kneser 图与 Lovász', en: 'Kneser & Lovász' },
+    'PA-EKR-2': { zh: 'Mathlib 相交集族', en: 'Mathlib Set Families' },
+    'PA-LAT-1': { zh: '格密码论文形式化', en: 'Lattice Papers in Lean 4' },
+    'PA-LAT-2': { zh: 'Mathlib 数的几何', en: 'Mathlib Geometry' },
+    'PA-ZAU-1': { zh: '任意维 SIC 存在性', en: 'All-Dim SIC Proof' },
+    'PA-ZAU-2': { zh: 'Ozols 端到端 SIC', en: 'Ozols SIC Existence' },
+    'PA-APN-1': { zh: 'APN 线性度上界', en: 'APN Linearity Bounds' },
+    'PA-APN-2': { zh: '奇维 Parseval 谱', en: 'Odd Parseval & Lifts' },
   };
 
   const MINERAL_PALETTE = [
@@ -49,6 +225,252 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function normalizeMathString(raw) {
+    let s = String(raw ?? '');
+    if (!s) return '';
+    // Replace any leaked LaTeX commands with clean Unicode mathematical symbols
+    const latexMap = [
+      [/\\forall\b/g, '∀'],
+      [/\\exists\b/g, '∃'],
+      [/\\subseteq\b/g, '⊆'],
+      [/\\subset\b/g, '⊂'],
+      [/\\notin\b/g, '∉'],
+      [/\\in\b/g, '∈'],
+      [/\\leq?\b/g, '≤'],
+      [/\\geq?\b/g, '≥'],
+      [/\\neq\b/g, '≠'],
+      [/\\equiv\b/g, '≡'],
+      [/\\approx\b/g, '≈'],
+      [/\\ll\b/g, '≪'],
+      [/\\gg\b/g, '≫'],
+      [/\\Rightarrow\b/g, '⇒'],
+      [/\\Leftrightarrow\b/g, '⇔'],
+      [/\\rightarrow\b|\\to\b/g, '→'],
+      [/\\leftrightarrow\b/g, '↔'],
+      [/\\sum\b/g, '∑'],
+      [/\\prod\b/g, '∏'],
+      [/\\infty\b/g, '∞'],
+      [/\\perp\b/g, '⊥'],
+      [/\\emptyset\b/g, '∅'],
+      [/\\varepsilon\b|\\epsilon\b/g, 'ε'],
+      [/\\zeta\b/g, 'ζ'],
+      [/\\delta\b/g, 'δ'],
+      [/\\lambda\b/g, 'λ'],
+      [/\\Lambda\b/g, 'Λ'],
+      [/\\ell\b/g, 'ℓ'],
+      [/\\langle\b/g, '⟨'],
+      [/\\rangle\b/g, '⟩'],
+      [/\\sqrt\b/g, '√'],
+      [/\\\|/g, '‖'],
+    ];
+    for (const [re, rep] of latexMap) s = s.replace(re, rep);
+
+    // Normalize common ASCII & mixed-Unicode math tokens to explicit _{...} / ^{...}
+    s = s
+      .replace(/\bF_2\^([A-Za-z0-9]+)/g, '𝔽_{2}^{$1}')
+      .replace(/𝔽₂ⁿ/g, '𝔽_{2}^{n}')
+      .replace(/𝔽₂⁶/g, '𝔽_{2}^{6}')
+      .replace(/𝔽₂⁸/g, '𝔽_{2}^{8}')
+      .replace(/Λ_q\^⊥/g, 'Λ_{q}^{⊥}')
+      .replace(/‖x‖₂²/g, '‖x‖_{2}^{2}')
+      .replace(/ℓ₂²/g, 'ℓ_{2}^{2}')
+      .replace(/ℓ₁²/g, 'ℓ_{1}^{2}')
+      .replace(/ℓ∞/g, 'ℓ_{∞}')
+      .replace(/\bP₂\b/g, 'P_{2}')
+      .replace(/\bT₀\b/g, 'T_{0}')
+      .replace(/\(log X\)³/g, '(log X)^{3}')
+      .replace(/X\^\(([^)]+)\)/g, 'X^{$1}')
+      .replace(/([0-9A-Za-z])\^\(([^)]+)\)/g, '$1^{$2}')
+      .replace(/\b([024q])\^([0-9mn]+)\b/g, '$1^{$2}')
+      .replace(/([0-9])⁰/g, '$1^{0}');
+    return s;
+  }
+
+  function parseMathTokens(raw) {
+    const s = normalizeMathString(raw);
+    const tokens = [];
+    const re = /(\^\{([^}]+)\}|_\{([^}]+)\})/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      if (m.index > last) {
+        tokens.push({ type: 'text', value: s.slice(last, m.index) });
+      }
+      if (m[2] !== undefined) {
+        tokens.push({ type: 'sup', value: m[2] });
+      } else if (m[3] !== undefined) {
+        tokens.push({ type: 'sub', value: m[3] });
+      }
+      last = re.lastIndex;
+    }
+    if (last < s.length) {
+      tokens.push({ type: 'text', value: s.slice(last) });
+    }
+    return tokens;
+  }
+
+  function formatMathHtml(raw) {
+    const tokens = parseMathTokens(raw);
+    return tokens
+      .map((tk) => {
+        if (tk.type === 'sup') return `<sup class="m-sup">${esc(tk.value)}</sup>`;
+        if (tk.type === 'sub') return `<sub class="m-sub">${esc(tk.value)}</sub>`;
+        return esc(tk.value);
+      })
+      .join('');
+  }
+
+  function plainMathText(raw) {
+    const supMap = {
+      '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+      n: 'ⁿ', m: 'ᵐ', i: 'ⁱ', '+': '⁺', '-': '⁻', '−': '⁻', '⊥': '⊥',
+    };
+    const subMap = {
+      '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+      '∞': '∞',
+    };
+    return parseMathTokens(raw)
+      .map((tk) => {
+        if (tk.type === 'sup') {
+          const conv = Array.from(tk.value).map((c) => supMap[c] || null);
+          return conv.every(Boolean) ? conv.join('') : `^(${tk.value})`;
+        }
+        if (tk.type === 'sub') {
+          const conv = Array.from(tk.value).map((c) => subMap[c] || null);
+          return conv.every(Boolean) ? conv.join('') : tk.value;
+        }
+        return tk.value;
+      })
+      .join('');
+  }
+
+  function appendSvgMath(textEl, raw, baseFontSize = 12) {
+    while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
+    const tokens = parseMathTokens(raw);
+    if (!tokens.length) return;
+    const hasScript = tokens.some((tk) => tk.type !== 'text');
+    if (!hasScript) {
+      textEl.textContent = tokens.map((tk) => tk.value).join('');
+      return;
+    }
+    const supY = -0.34 * baseFontSize;
+    const subY = 0.24 * baseFontSize;
+    const scriptSize = (0.72 * baseFontSize).toFixed(1);
+    let curY = 0;
+
+    tokens.forEach((tk) => {
+      const targetY = tk.type === 'sup' ? supY : tk.type === 'sub' ? subY : 0;
+      const dy = targetY - curY;
+      curY = targetY;
+      const attrs = {};
+      if (Math.abs(dy) > 0.05) attrs.dy = dy.toFixed(2);
+      if (tk.type !== 'text') attrs['font-size'] = scriptSize;
+      const tspan = svgEl('tspan', attrs);
+      tspan.textContent = tk.value;
+      textEl.appendChild(tspan);
+    });
+  }
+
+  function estimateVisualWidth(raw, fontSize = 13) {
+    const tokens = parseMathTokens(raw);
+    let width = 0;
+    for (const tk of tokens) {
+      const scale = tk.type === 'text' ? 1 : 0.68;
+      for (const ch of tk.value) {
+        if (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch)) {
+          width += 1.02 * fontSize * scale;
+        } else if (/[ilI1.,·:;|()\[\]{}' ]/.test(ch)) {
+          width += 0.36 * fontSize * scale;
+        } else if (/[MW@∀∃∑∏𝔽ℂΛ]/.test(ch)) {
+          width += 0.78 * fontSize * scale;
+        } else {
+          width += 0.57 * fontSize * scale;
+        }
+      }
+    }
+    return width;
+  }
+
+  function truncateVisual(raw, maxWidthPx, fontSize = 12) {
+    const s = normalizeMathString(raw);
+    if (estimateVisualWidth(s, fontSize) <= maxWidthPx) return s;
+    // Strip braces if truncating plain text so we never leave dangling ^{
+    const plain = plainMathText(s);
+    let acc = '';
+    for (const ch of plain) {
+      if (estimateVisualWidth(acc + ch + '…', fontSize) > maxWidthPx) break;
+      acc += ch;
+    }
+    return acc.trimEnd() + '…';
+  }
+
+  function humanizeIdentifier(raw) {
+    let s = String(raw ?? '').trim();
+    if (!s) return '';
+    if (s.includes(' : ')) s = s.split(' : ')[0].trim();
+    if (s.includes('#')) s = s.split('#').pop().trim();
+    if (s.includes('/')) s = s.split('/').pop().trim();
+    s = s.replace(/\.lean$/i, '');
+    if (s.includes('.')) s = s.split('.').pop().trim();
+    s = s.replace(/^[MmTt]\d+_/, '');
+    s = s
+      .replace(/_/g, ' ')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return String(raw ?? '');
+    return s
+      .split(' ')
+      .map((w) => {
+        if (/^(ekr|sis|lwe|apn|sic|povm|fwht|grh|pnt|and|or)$/i.test(w)) return w.toUpperCase();
+        if (/^iff$/i.test(w)) return '⇔';
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      })
+      .join(' ');
+  }
+
+  function getNodeDisplay(node, track, lang = 'zh') {
+    if (!node) return { title: '', formula: '' };
+    const trackId = (track && track.id) || '';
+    const key = `${trackId}:${node.id}`;
+    const cat = NODE_HUMAN_CATALOG[key] || null;
+    const isEn = lang === 'en';
+
+    let title = isEn
+      ? (cat && cat.title_en) || node.title_en || node.title || node.id
+      : (cat && cat.title_zh) || node.title_zh || node.title || node.id;
+
+    // Clean any lingering engineering underscore/identifier names on dynamic nodes
+    if (/^[A-Za-z0-9_.]*_[A-Za-z0-9_.]*$/.test(String(title).trim())) {
+      title = humanizeIdentifier(title);
+    }
+
+    let formula = isEn
+      ? (cat && cat.formula_en) || node.formula_en || ''
+      : (cat && cat.formula_zh) || node.formula_zh || '';
+
+    if (!formula) {
+      const stagePrefix = isEn ? `Stage ${node.id}` : `阶段 ${node.id}`;
+      formula = stagePrefix;
+    }
+
+    return {
+      title: normalizeMathString(title),
+      formula: normalizeMathString(formula),
+    };
+  }
+
+  function getPriorArtDisplay(pa, lang = 'zh') {
+    if (!pa) return '';
+    const isEn = lang === 'en';
+    const cat = PRIOR_ART_DISPLAY[pa.id];
+    if (cat) return isEn ? cat.en : cat.zh;
+    if (isEn && pa.display_en) return pa.display_en;
+    if (!isEn && pa.display_zh) return pa.display_zh;
+    const rawTitle = isEn ? pa.title_en || pa.short_name || pa.repo : pa.title_zh || pa.short_name || pa.repo;
+    return String(rawTitle || '').replace(/_/g, ' ');
   }
 
   function svgEl(tag, attrs = {}) {
@@ -233,14 +655,23 @@
     return (lang === 'en' ? en[st] : zh[st]) || st;
   }
 
-  function buildPinItems(node, track, pinCount) {
+  function buildPinItems(node, track, pinCount, lang = 'zh') {
     const items = [];
+    const isEn = lang === 'en';
+    const disp = getNodeDisplay(node, track, lang);
     const decls = node.declarations || [];
-    for (const d of decls) {
+    for (let i = 0; i < decls.length; i++) {
+      const d = decls[i];
       items.push({
         kind: 'decl',
-        title: d.includes(' : ') ? d.split(' : ')[0] : d.split('.').pop(),
-        detail: d,
+        title: isEn
+          ? decls.length > 1
+            ? `Formal Statement #${i + 1}`
+            : `Target Statement · ${disp.title}`
+          : decls.length > 1
+          ? `形式化目标声明 #${i + 1}`
+          : `目标命题 · ${disp.title}`,
+        detail: `${disp.formula}\n${isEn ? 'Identifier' : '形式化标识'}: ${d}`,
         nodeId: node.id,
       });
     }
@@ -248,7 +679,7 @@
     for (const tr of traces) {
       items.push({
         kind: tr.reject ? 'reject' : 'trace',
-        title: tr.name || 'Verification Trace',
+        title: tr.name || (isEn ? 'Verification Trace' : '内核验真记录'),
         detail: tr.meta || '',
         nodeId: node.id,
       });
@@ -256,11 +687,22 @@
     const specs = (track && track.spec_files) || [];
     let si = 0;
     while (items.length < pinCount) {
-      const sf = specs[si % Math.max(1, specs.length)] || `${node.id}.Spec`;
+      const sf = specs[si % Math.max(1, specs.length)] || '';
+      const specLabel = isEn
+        ? si === 0
+          ? 'Frozen Specification'
+          : si === 1
+          ? 'Subproblem Registry'
+          : 'Suggested Decomposition'
+        : si === 0
+        ? '冻结规约模块'
+        : si === 1
+        ? '子题登记规约'
+        : '推荐拆题蓝图';
       items.push({
         kind: 'spec',
-        title: baseFileName(sf),
-        detail: `Frozen specification module · ${sf}`,
+        title: specLabel,
+        detail: sf ? `${isEn ? 'Source module' : '对应源码模块'}: ${sf}` : disp.formula,
         nodeId: node.id,
       });
       si += 1;
@@ -413,16 +855,16 @@
       ],
       4: [
         { x: 145, y: 350 },
-        { x: 375, y: 274 },
+        { x: 375, y: 268 },
         { x: 605, y: 360 },
-        { x: 835, y: 266 },
+        { x: 835, y: 264 },
       ],
       5: [
-        { x: 120, y: 356 },
-        { x: 304, y: 272 },
-        { x: 490, y: 370 },
-        { x: 676, y: 278 },
-        { x: 858, y: 344 },
+        { x: 114, y: 358 },
+        { x: 300, y: 264 },
+        { x: 490, y: 372 },
+        { x: 680, y: 268 },
+        { x: 866, y: 348 },
       ],
       6: [
         { x: 98, y: 360 },
@@ -544,17 +986,24 @@
         branchesLayer.appendChild(pulse);
       }
 
-      // 2. Branch Node Typography & Anchor Dot (borderless archival style matching ref.png)
-      const labelMain = shortDeclName(node);
-      const labelFile = baseFileName(node.file);
-      const approxWidth = Math.max(106, Math.min(204, labelMain.length * 7.8 + 14));
-      const lineY = ny + 33;
+      // 2. Branch Node Typography & Anchor Dot (human-readable mathematical names + formatted formulas)
+      const disp = getNodeDisplay(node, track, lang);
+      const maxLabelW = count >= 5 ? 206 : 230;
+      const titleFontSize = lang === 'en' ? (disp.title.length > 26 ? 12.2 : 13.2) : (disp.title.length > 12 ? 13.2 : 14.5);
+      const labelMain = truncateVisual(disp.title, maxLabelW, titleFontSize);
+      const formulaFontSize = 11.4;
+      const labelFormula = truncateVisual(disp.formula, maxLabelW + 14, formulaFontSize);
+
+      const mainW = estimateVisualWidth(labelMain, titleFontSize);
+      const formW = estimateVisualWidth(labelFormula, formulaFontSize);
+      const approxWidth = Math.max(126, Math.min(228, Math.max(mainW, formW * 0.92) + 20));
+      const lineY = ny + 35;
 
       const nodeG = svgEl('g', {
         class: `folio-node-group${isDim ? ' folio-dimmed' : ''}`,
         tabindex: '0',
         role: 'button',
-        'aria-label': `${node.id} ${labelMain} (${statusLabel(st, lang)})`,
+        'aria-label': `${node.id} ${plainMathText(disp.title)} (${statusLabel(st, lang)})`,
       });
 
       // Invisible generous hit area for effortless clicking
@@ -563,7 +1012,7 @@
           x: (nx - approxWidth / 2 - 8).toFixed(1),
           y: (ny - 12).toFixed(1),
           width: (approxWidth + 16).toFixed(1),
-          height: '76',
+          height: '80',
           rx: '6',
           fill: 'transparent',
         })
@@ -576,7 +1025,7 @@
           x: (nx - approxWidth / 2 - 8).toFixed(1),
           y: (ny - 11).toFixed(1),
           width: (approxWidth + 16).toFixed(1),
-          height: '82',
+          height: '84',
           rx: '5',
           fill: isSelected ? (dark ? 'rgba(222,176,78,0.08)' : 'rgba(188,143,50,0.08)') : 'none',
           stroke: strokeColor,
@@ -613,18 +1062,18 @@
         })
       );
 
-      // Primary monospace declaration name
+      // Primary human-readable mathematical name (classical serif + proper math typography)
       const titleText = svgEl('text', {
         x: nx.toFixed(1),
-        y: (ny + 24).toFixed(1),
+        y: (ny + 25).toFixed(1),
         'text-anchor': 'middle',
         fill: inkColor,
-        'font-family': 'var(--folio-mono)',
-        'font-size': labelMain.length > 24 ? '11.5' : '13',
+        'font-family': 'var(--folio-serif)',
+        'font-size': titleFontSize.toFixed(1),
         'font-weight': '700',
-        'letter-spacing': '-0.02em',
+        'letter-spacing': lang === 'en' ? '-0.01em' : '0.015em',
       });
-      titleText.textContent = labelMain;
+      appendSvgMath(titleText, labelMain, titleFontSize);
       nodeG.appendChild(titleText);
 
       // Colored underline rule directly below node title (signature motif of ref.png)
@@ -640,36 +1089,39 @@
         })
       );
 
-      // Secondary file name below the colored rule
-      const fileText = svgEl('text', {
+      // Secondary mathematical formula / concise statement below the colored rule (zero raw filenames)
+      const formulaText = svgEl('text', {
         x: nx.toFixed(1),
-        y: (lineY + 16).toFixed(1),
+        y: (lineY + 16.5).toFixed(1),
         'text-anchor': 'middle',
         fill: subInkColor,
-        'font-family': 'var(--folio-mono)',
-        'font-size': '11.2',
+        'font-family': 'var(--folio-math)',
+        'font-size': formulaFontSize.toFixed(1),
         'font-weight': '500',
       });
-      fileText.textContent = labelFile || node.id;
-      nodeG.appendChild(fileText);
+      appendSvgMath(formulaText, labelFormula, formulaFontSize);
+      nodeG.appendChild(formulaText);
 
-      // Ultra-subtle status & bounty micro-caption
-      const stIcon = st === 'verified' ? '✓' : st === 'open' ? '◎' : st === 'claimed' ? '●' : '○';
-      const shieldTag = rj > 0 ? ` · ⊗${rj}` : '';
+      // Clean status & bounty micro-caption in crisp sans font (no flaky monospace Unicode glyphs)
+      const stPrefix = st === 'verified' ? '✓ ' : '';
+      const ptsTag = node.points ? (lang === 'en' ? ` · ${node.points} pt` : ` · ${node.points} 分`) : '';
+      const shieldTag = rj > 0 ? (lang === 'en' ? ` · ${rj} Blocked` : ` · 拦截 ${rj}`) : '';
       const microText = svgEl('text', {
         x: nx.toFixed(1),
-        y: (lineY + 30).toFixed(1),
+        y: (lineY + 31.5).toFixed(1),
         'text-anchor': 'middle',
         fill: st === 'verified' ? colorByName('green') : rj > 0 ? colorByName('crimson') : subInkColor,
-        'font-family': 'var(--folio-mono)',
-        'font-size': '9.8',
+        'font-family': 'var(--folio-sans)',
+        'font-size': '10',
         'font-weight': st === 'verified' || rj > 0 ? '700' : '500',
-        opacity: '0.86',
+        opacity: '0.88',
       });
-      microText.textContent = `${node.id} · ${stIcon} ${statusLabel(st, lang)}${node.points ? ` · ${node.points}pt` : ''}${shieldTag}`;
+      microText.textContent = `${node.id} · ${stPrefix}${statusLabel(st, lang)}${ptsTag}${shieldTag}`;
       nodeG.appendChild(microText);
 
       // Node interactions
+      const ttHeadText = `${node.id} · ${plainMathText(disp.title)}`;
+      const ttBodyText = `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}`;
       nodeG.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onSelectNode(node.id);
@@ -682,18 +1134,10 @@
       });
       nodeG.addEventListener('mouseenter', (ev) => {
         onHoverNode(node.id);
-        onShowTooltip(
-          ev,
-          `${node.id} · ${labelMain}`,
-          `${node.title || ''}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${rj} anti-cheat` : ''}`
-        );
+        onShowTooltip(ev, ttHeadText, ttBodyText);
       });
       nodeG.addEventListener('mousemove', (ev) => {
-        onShowTooltip(
-          ev,
-          `${node.id} · ${labelMain}`,
-          `${node.title || ''}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${rj} anti-cheat` : ''}`
-        );
+        onShowTooltip(ev, ttHeadText, ttBodyText);
       });
       nodeG.addEventListener('mouseleave', () => {
         onHoverNode(null);
@@ -704,8 +1148,8 @@
 
       // 3. Secondary Delicate Stems Fanning Down to Horizontal Golden Pins
       const pinCount = count <= 3 ? 3 : idx % 2 === 0 ? 3 : 2;
-      const pinItems = buildPinItems(node, track, pinCount);
-      const stemStartY = lineY + 35;
+      const pinItems = buildPinItems(node, track, pinCount, lang);
+      const stemStartY = lineY + 37;
 
       for (let k = 0; k < pinCount; k++) {
         const px = pinMarginL + globalPinIdx * pinStep;
@@ -795,30 +1239,35 @@
       }
     }
 
-    // 5. Crown Root Node (Main Theorem — top center matching ref.png)
+    // 5. Crown Root Node (Main Theorem — human-readable title + mathematical statement)
     const rootStatus = stMap[rootNode.id] || rootNode.status || 'blocked';
-    const rootTitleStr = rootDeclName(rootNode, track);
-    const rootFile = baseFileName(rootNode.file) || `${track.code}.lean`;
+    const rootDisp = getNodeDisplay(rootNode, track, lang);
+    const rootTitleStr = rootDisp.title;
     const rootSubStr =
       lang === 'en'
-        ? `${rootFile} · ${branchNodes.length} Supporting Lemmas Loop`
-        : `${rootFile} · ${branchNodes.length} 条核心引理闭环`;
-    const rootFontSize = rootTitleStr.length > 36 ? 19.5 : rootTitleStr.length > 28 ? 22 : 24.5;
-    const rootRuleW = Math.max(300, Math.min(540, rootTitleStr.length * (rootFontSize * 0.62) + 56));
+        ? `${rootDisp.formula} · ${branchNodes.length} Core Lemmas`
+        : `${rootDisp.formula} · ${branchNodes.length} 条核心引理闭环`;
+    const rootFontSize = lang === 'en' ? (rootTitleStr.length > 32 ? 21.5 : 24) : (rootTitleStr.length > 16 ? 23 : 26);
+    const rootSubFontSize = 14.5;
+    const rootTextW = Math.max(
+      estimateVisualWidth(rootTitleStr, rootFontSize),
+      estimateVisualWidth(rootSubStr, rootSubFontSize) * 0.72
+    );
+    const rootRuleW = Math.max(320, Math.min(580, rootTextW + 64));
     const rootSelected = selectedId === rootNode.id;
 
     const rootG = svgEl('g', {
       class: 'folio-node-group',
       tabindex: '0',
       role: 'button',
-      'aria-label': `Main theorem ${rootNode.id} ${rootTitleStr}`,
+      'aria-label': `Main theorem ${rootNode.id} ${plainMathText(rootTitleStr)}`,
     });
 
     rootG.appendChild(
       svgEl('rect', {
-        x: (rootX - rootRuleW / 2 - 10).toFixed(1),
+        x: (rootX - rootRuleW / 2 - 12).toFixed(1),
         y: '28',
-        width: (rootRuleW + 20).toFixed(1),
+        width: (rootRuleW + 24).toFixed(1),
         height: '92',
         rx: '6',
         fill: rootSelected ? (dark ? 'rgba(117,169,125,0.1)' : 'rgba(71,107,76,0.08)') : 'transparent',
@@ -829,15 +1278,15 @@
 
     const subTextEl = svgEl('text', {
       x: rootX.toFixed(1),
-      y: '55',
+      y: '54',
       'text-anchor': 'middle',
       fill: rootGreen,
-      'font-family': 'var(--folio-serif)',
-      'font-size': '16.5',
+      'font-family': 'var(--folio-math)',
+      'font-size': rootSubFontSize.toFixed(1),
       'font-weight': '600',
-      'letter-spacing': '0.03em',
+      'letter-spacing': '0.02em',
     });
-    subTextEl.textContent = rootSubStr;
+    appendSvgMath(subTextEl, truncateVisual(rootSubStr, 680, rootSubFontSize), rootSubFontSize);
     rootG.appendChild(subTextEl);
 
     const mainTextEl = svgEl('text', {
@@ -845,12 +1294,12 @@
       y: '89',
       'text-anchor': 'middle',
       fill: inkColor,
-      'font-family': 'var(--folio-mono)',
+      'font-family': 'var(--folio-serif)',
       'font-size': rootFontSize.toFixed(1),
       'font-weight': '700',
-      'letter-spacing': '-0.02em',
+      'letter-spacing': lang === 'en' ? '-0.01em' : '0.04em',
     });
-    mainTextEl.textContent = rootTitleStr;
+    appendSvgMath(mainTextEl, rootTitleStr, rootFontSize);
     rootG.appendChild(mainTextEl);
 
     // Signature green horizontal bar under root theorem
@@ -875,6 +1324,8 @@
       })
     );
 
+    const rootTtHead = `${rootNode.id} (${lang === 'en' ? 'Main Goal' : '主定理目标'}) · ${plainMathText(rootTitleStr)}`;
+    const rootTtBody = `${plainMathText(rootDisp.formula)}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}${lang === 'en' ? ' pt' : ' 分'}`;
     rootG.addEventListener('click', (ev) => {
       ev.stopPropagation();
       onSelectNode(rootNode.id);
@@ -887,18 +1338,10 @@
     });
     rootG.addEventListener('mouseenter', (ev) => {
       onHoverNode(rootNode.id);
-      onShowTooltip(
-        ev,
-        `${rootNode.id} (Main Goal) · ${rootTitleStr}`,
-        `${rootNode.title || ''}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}pt`
-      );
+      onShowTooltip(ev, rootTtHead, rootTtBody);
     });
     rootG.addEventListener('mousemove', (ev) => {
-      onShowTooltip(
-        ev,
-        `${rootNode.id} (Main Goal) · ${rootTitleStr}`,
-        `${rootNode.title || ''}\n${statusLabel(rootStatus, lang)} · ${rootNode.points || 0}pt`
-      );
+      onShowTooltip(ev, rootTtHead, rootTtBody);
     });
     rootG.addEventListener('mouseleave', () => {
       onHoverNode(null);
@@ -1040,42 +1483,38 @@
           })
         );
 
-        const maxNameChars = Math.max(12, Math.floor((pillW - 24) / 6.6));
-        const nameTxt =
-          String(pa.short_name || pa.repo).length > maxNameChars
-            ? String(pa.short_name || pa.repo).slice(0, maxNameChars - 1) + '…'
-            : String(pa.short_name || pa.repo);
+        const paDisplay = getPriorArtDisplay(pa, lang);
+        const nameTxt = truncateVisual(paDisplay, pillW - 24, 10.6);
 
         const t1 = svgEl('text', {
           x: (px + 18).toFixed(1),
           y: (pillY + 15).toFixed(1),
           fill: inkColor,
-          'font-family': 'var(--folio-mono)',
-          'font-size': '10.2',
+          'font-family': 'var(--folio-sans)',
+          'font-size': '10.6',
           'font-weight': '700',
         });
-        t1.textContent = nameTxt;
+        appendSvgMath(t1, nameTxt, 10.6);
         g.appendChild(t1);
 
         const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
         const mapStr = (pa.mapped_nodes || []).length ? `→ ${(pa.mapped_nodes || []).join('/')}` : '';
         const subLineRaw = `${stText}${mapStr ? ' · ' + mapStr : ''}`;
-        const maxSubChars = Math.max(14, Math.floor((pillW - 14) / 5.9));
-        const subLine = subLineRaw.length > maxSubChars ? subLineRaw.slice(0, maxSubChars - 1) + '…' : subLineRaw;
+        const subLine = truncateVisual(subLineRaw, pillW - 16, 9.3);
 
         const t2 = svgEl('text', {
           x: (px + 9).toFixed(1),
-          y: (pillY + 28).toFixed(1),
+          y: (pillY + 28.5).toFixed(1),
           fill: subInkColor,
-          'font-family': 'var(--folio-mono)',
-          'font-size': '9.2',
+          'font-family': 'var(--folio-sans)',
+          'font-size': '9.3',
           'font-weight': '500',
         });
         t2.textContent = subLine;
         g.appendChild(t2);
 
-        const ttHead = `[Prior Art] ${pa.short_name} (${pa.repo})`;
-        const ttBody = `${lang === 'en' ? pa.title_en : pa.title_zh}\n${stText} · ${pa.toolchain || ''}`;
+        const ttHead = `${lang === 'en' ? '[Prior Art]' : '[社区参考]'} ${paDisplay}`;
+        const ttBody = `${plainMathText(lang === 'en' ? pa.title_en : pa.title_zh)}\n${stText} · ${pa.repo || ''}`;
 
         g.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -1147,10 +1586,10 @@
 
       container.innerHTML = `
         <div class="folio-ribbon inspector-mode">
-          <span>${lang === 'en' ? 'PRIOR ART' : '社区参考分支'} · ${esc(pa.id)}</span>
+          <span>${lang === 'en' ? 'PRIOR ART' : '社区参考分支'} · ${esc(getPriorArtDisplay(pa, lang))}</span>
           <button class="folio-back-btn" id="folio-back-overview" type="button">${lang === 'en' ? '← Scale' : '← 规模总览'}</button>
         </div>
-        <div class="folio-insp-title">${esc(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
+        <div class="folio-insp-title">${formatMathHtml(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
         <div class="folio-insp-file">${esc(pa.repo || '')}</div>
         <div>
           <span class="folio-badge ${badgeCls}">${esc(stText)}</span>
@@ -1165,7 +1604,7 @@
         </div>
         <div class="folio-insp-sec">
           <div class="folio-insp-sec-title">${lang === 'en' ? 'Reusable Highlights' : '可复用引理与进展摘要'}</div>
-          <div style="font-size:12px;color:var(--folio-ink-2);line-height:1.55;">${esc(lang === 'en' ? pa.reusable_en : pa.reusable_zh)}</div>
+          <div style="font-size:12px;color:var(--folio-ink-2);line-height:1.58;">${formatMathHtml(lang === 'en' ? pa.reusable_en : pa.reusable_zh)}</div>
         </div>
         ${
           declsHtml
@@ -1202,8 +1641,8 @@
       const ribbonTitle = lang === 'en' ? 'TRACK PROOF SCALE' : '赛道证明规模';
       const kpi1Unit = m.isLean
         ? lang === 'en'
-          ? 'Lean 4 module & spec files'
-          : '个 .lean 模块与规约文件'
+          ? 'Lean 4 proof & spec modules'
+          : '个 Lean 4 证明与规约模块'
         : lang === 'en'
         ? 'Exact algebraic spec & witness modules'
         : '个精确代数规约与见证模块';
@@ -1216,14 +1655,14 @@
         lang === 'en' ? 'Track bounty points (pt)' : '赛道悬赏总积分 (pt)';
       const kpi2Sub =
         lang === 'en'
-          ? `Earned ${m.earnedPoints} pt · ${m.totalDecls} frozen declarations · ${m.totalSpecChars.toLocaleString()} spec chars`
-          : `已兑现 ${m.earnedPoints} pt · ${m.totalDecls} 条冻结声明 · ${m.totalSpecChars.toLocaleString()} 字符 Spec`;
+          ? `Earned ${m.earnedPoints} pt · ${m.totalDecls} frozen propositions · ${m.totalSpecChars.toLocaleString()} spec chars`
+          : `已兑现 ${m.earnedPoints} 分 · ${m.totalDecls} 条冻结命题 · ${m.totalSpecChars.toLocaleString()} 字符规约`;
 
       const kpi3Num = Math.max(m.eventsCount, m.totalPrRefs + m.pgAttempts);
-      const kpi3Label =
+      const kpi3LabelHtml =
         lang === 'en'
-          ? 'Verification & evolution events (T₀)'
-          : '条内核验真与演化轨迹 (T₀)';
+          ? `Verification & evolution events (<span class="math-expr">T<sub class="m-sub">0</sub></span>)`
+          : `条内核验真与演化轨迹 (<span class="math-expr">T<sub class="m-sub">0</sub></span>)`;
       const kpi3Sub =
         lang === 'en'
           ? `${m.totalPrRefs} linked PRs · ${m.pgAttempts} Playground attempts · ${m.totalAntiCheat} anti-cheat blocks`
@@ -1258,10 +1697,10 @@
                   const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
                   return `<button class="folio-prior-item" data-jump="${esc(pa.id)}" type="button">
                     <div class="folio-prior-item-top">
-                      <span class="folio-prior-name">${esc(pa.short_name || pa.repo)}</span>
+                      <span class="folio-prior-name">${formatMathHtml(getPriorArtDisplay(pa, lang))}</span>
                       <span class="folio-prior-tag ${tagCls}">${esc(stText)}</span>
                     </div>
-                    <div class="folio-prior-sub">${esc(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
+                    <div class="folio-prior-sub">${formatMathHtml(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
                   </button>`;
                 })
                 .join('')}
@@ -1284,7 +1723,7 @@
           </div>
           <div class="folio-kpi-block">
             <div class="folio-kpi-num is-crimson">${kpi3Num.toLocaleString()}</div>
-            <div class="folio-kpi-label">${esc(kpi3Label)}</div>
+            <div class="folio-kpi-label">${kpi3LabelHtml}</div>
             <div class="folio-kpi-sub">${esc(kpi3Sub)}</div>
           </div>
         </div>
@@ -1322,17 +1761,36 @@
       .filter((n) => (n.depends_on || []).includes(selectedNode.id))
       .map((n) => n.id);
 
+    const selDisp = getNodeDisplay(selectedNode, track, lang);
+    const nodeById = Object.fromEntries(allNodes.map((n) => [n.id, n]));
     const depHtml = deps.length
-      ? deps.map((d) => `<button class="folio-dep-chip" data-jump="${esc(d)}" type="button">← ${esc(d)}</button>`).join('')
+      ? deps
+          .map((d) => {
+            const dn = nodeById[d];
+            const dLabel = dn ? `${d} · ${plainMathText(getNodeDisplay(dn, track, lang).title)}` : d;
+            return `<button class="folio-dep-chip" data-jump="${esc(d)}" type="button">← ${esc(dLabel)}</button>`;
+          })
+          .join('')
       : `<span class="folio-insp-v">${lang === 'en' ? 'None (Root Lemma)' : '无前置依赖'}</span>`;
 
     const downHtml = downstream.length
-      ? downstream.map((d) => `<button class="folio-dep-chip" data-jump="${esc(d)}" type="button">→ ${esc(d)}</button>`).join('')
+      ? downstream
+          .map((d) => {
+            const dn = nodeById[d];
+            const dLabel = dn ? `${d} · ${plainMathText(getNodeDisplay(dn, track, lang).title)}` : d;
+            return `<button class="folio-dep-chip" data-jump="${esc(d)}" type="button">→ ${esc(dLabel)}</button>`;
+          })
+          .join('')
       : '';
 
     const declsHtml = (selectedNode.declarations || [])
       .map((d) => `<div style="margin-bottom:3px;"><code>${esc(d)}</code></div>`)
       .join('');
+
+    const fileLinkUrl =
+      selectedNode.file && track.repo_url && !String(selectedNode.file).startsWith('/')
+        ? `${track.repo_url}/blob/main/${selectedNode.file}`
+        : null;
 
     const tracesHtml = traces.length
       ? traces
@@ -1351,27 +1809,13 @@
         <span>${esc(selectedNode.id)} · ${esc(statusLabel(st, lang))}</span>
         <button class="folio-back-btn" id="folio-back-overview" type="button">${lang === 'en' ? '← Scale' : '← 规模总览'}</button>
       </div>
-      <div class="folio-insp-title">${esc(selectedNode.title || selectedNode.id)}</div>
-      <div class="folio-insp-file">${esc(selectedNode.file || '')}</div>
+      <div class="folio-insp-title">${formatMathHtml(selDisp.title)}</div>
+      <div class="folio-insp-formula">${formatMathHtml(selDisp.formula)}</div>
       <div>
         <span class="folio-badge ${esc(st)}">${esc(statusLabel(st, lang))}</span>
-        ${selectedNode.points ? `<span class="folio-badge claimed">${selectedNode.points} pt</span>` : ''}
-        ${rj > 0 ? `<span class="folio-badge reject">⊗ ${rj}</span>` : ''}
+        ${selectedNode.points ? `<span class="folio-badge claimed">${selectedNode.points} ${lang === 'en' ? 'pt' : '分'}</span>` : ''}
+        ${rj > 0 ? `<span class="folio-badge reject">${lang === 'en' ? `${rj} Blocked` : `拦截 ${rj}`}</span>` : ''}
       </div>
-
-      <div class="folio-insp-sec">
-        <div class="folio-insp-sec-title">${lang === 'en' ? 'Frozen Target Specification' : '冻结目标声明 (Frozen Spec)'}</div>
-        <pre class="folio-insp-code">${esc(selectedNode.target_prop || (selectedNode.declarations || []).join('\n') || '—')}</pre>
-      </div>
-
-      ${
-        declsHtml
-          ? `<div class="folio-insp-sec">
-              <div class="folio-insp-sec-title">${lang === 'en' ? 'Declarations' : '目标定理 / 见证'}</div>
-              <div style="font-family:var(--folio-mono);font-size:11px;color:var(--folio-ink-2);word-break:break-all;">${declsHtml}</div>
-            </div>`
-          : ''
-      }
 
       <div class="folio-insp-sec">
         <div class="folio-insp-sec-title">${lang === 'en' ? 'Attribution & Dependencies' : '归属与逻辑依赖'}</div>
@@ -1384,6 +1828,17 @@
       <div class="folio-insp-sec">
         <div class="folio-insp-sec-title">${lang === 'en' ? 'PR & Agent Execution Trace' : 'PR 与 Agent 验真轨迹'}</div>
         ${tracesHtml}
+      </div>
+
+      <div class="folio-insp-sec">
+        <div class="folio-insp-sec-title">${lang === 'en' ? 'Formal Spec & Lean Identifier' : '形式化规约与源码锚点'}</div>
+        ${selectedNode.file ? `<div class="folio-insp-file">${fileLinkUrl ? `<a href="${esc(fileLinkUrl)}" target="_blank" rel="noopener">${esc(selectedNode.file)} ↗</a>` : esc(selectedNode.file)}</div>` : ''}
+        <pre class="folio-insp-code">${esc(selectedNode.target_prop || (selectedNode.declarations || []).join('\n') || '—')}</pre>
+        ${
+          declsHtml
+            ? `<div style="margin-top:6px;font-family:var(--folio-mono);font-size:10.5px;color:var(--folio-ink-3);word-break:break-all;">${declsHtml}</div>`
+            : ''
+        }
       </div>
     `;
 
@@ -1400,5 +1855,13 @@
     renderFolioTree,
     renderFolioSidebar,
     statusLabel,
+    getNodeDisplay,
+    getPriorArtDisplay,
+    formatMathHtml,
+    appendSvgMath,
+    plainMathText,
+    estimateVisualWidth,
+    truncateVisual,
+    humanizeIdentifier,
   };
 })();

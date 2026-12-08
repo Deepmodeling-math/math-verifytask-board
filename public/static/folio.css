@@ -21,9 +21,10 @@
   --folio-green-soft: rgba(71, 107, 76, 0.13);
   --folio-stem: rgba(124, 113, 93, 0.44);
   --folio-pin: #b78a30;
-  --folio-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "Iowan Old Style", "Georgia", "Times New Roman", serif;
-  --folio-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --folio-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+  --folio-serif: "STIX Two Text", "Songti SC", "Noto Serif SC", "Source Han Serif SC", "Iowan Old Style", "Georgia", "DejaVu Serif", "Times New Roman", serif;
+  --folio-math: "STIX Two Math", "STIX Two Text", "Cambria Math", "Latin Modern Math", "DejaVu Serif", "Georgia", "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+  --folio-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
+  --folio-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Inter", "DejaVu Sans", sans-serif;
 }
 
 [data-theme="dark"] {
@@ -146,12 +147,12 @@ body.folio-page {
   font-family: var(--folio-serif);
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--folio-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 560px;
+  max-width: 640px;
 }
 
 .folio-header-right {
@@ -162,12 +163,25 @@ body.folio-page {
 }
 
 .folio-edition-tag {
-  font-family: var(--folio-serif);
-  font-size: 13px;
-  letter-spacing: 0.14em;
+  font-family: var(--folio-math);
+  font-size: 12.2px;
+  letter-spacing: 0.05em;
   color: var(--folio-ink-3);
-  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.m-sup,
+.m-sub {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.m-sup { top: -0.42em; }
+.m-sub { bottom: -0.22em; }
+.math-expr {
+  font-family: var(--folio-math);
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
 .folio-rule-wrap {
@@ -517,8 +531,8 @@ svg.folio-svg {
   margin-bottom: 2px;
 }
 .folio-prior-name {
-  font-family: var(--folio-mono);
-  font-size: 11px;
+  font-family: var(--folio-sans);
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--folio-ink);
   overflow: hidden;
@@ -578,19 +592,31 @@ svg.folio-svg {
 /* Folio Inspector (when a node is clicked) */
 .folio-insp-title {
   font-family: var(--folio-serif);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--folio-ink);
-  line-height: 1.35;
-  margin-bottom: 4px;
+  line-height: 1.38;
+  margin-bottom: 5px;
+}
+
+.folio-insp-formula {
+  font-family: var(--folio-math);
+  font-size: 12.5px;
+  color: var(--folio-green);
+  line-height: 1.5;
+  margin-bottom: 10px;
+  padding: 5px 9px;
+  background: var(--folio-green-soft);
+  border-left: 2.5px solid var(--folio-green);
+  border-radius: 3px;
 }
 
 .folio-insp-file {
   font-family: var(--folio-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--folio-ink-3);
   word-break: break-all;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .folio-insp-sec {
@@ -890,8 +916,8 @@ svg.folio-svg {
 }
 
 .folio-tooltip-head {
-  font-family: var(--folio-mono);
-  font-size: 11.5px;
+  font-family: var(--folio-serif);
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--folio-blue);
   margin-bottom: 3px;
@@ -899,9 +925,11 @@ svg.folio-svg {
 }
 
 .folio-tooltip-body {
+  font-family: var(--folio-math);
   font-size: 11.5px;
   color: var(--folio-ink-2);
   word-break: break-word;
+  white-space: pre-line;
 }
 
 /* Embedded Mode inside main math.verifytask.cn dashboard */

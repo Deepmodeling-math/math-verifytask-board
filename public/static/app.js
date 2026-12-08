@@ -174,10 +174,10 @@
     },
   };
 
-  const NODE_W = 224;
-  const NODE_H = 84;
-  const SUB_W = 206;
-  const SUB_H = 74;
+  const NODE_W = 248;
+  const NODE_H = 92;
+  const SUB_W = 224;
+  const SUB_H = 82;
   const GATE_SIZE = 56;
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -254,6 +254,42 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function fmtMathHtml(str) {
+    if (window.MathFolioRenderer && window.MathFolioRenderer.formatMathHtml) {
+      return window.MathFolioRenderer.formatMathHtml(str);
+    }
+    return esc(str);
+  }
+
+  function nodeDisp(node, track) {
+    if (window.MathFolioRenderer && window.MathFolioRenderer.getNodeDisplay) {
+      return window.MathFolioRenderer.getNodeDisplay(node, track, state.lang);
+    }
+    return { title: (node && (node.title || node.id)) || '', formula: '' };
+  }
+
+  function priorArtDisp(pa) {
+    if (window.MathFolioRenderer && window.MathFolioRenderer.getPriorArtDisplay) {
+      return window.MathFolioRenderer.getPriorArtDisplay(pa, state.lang);
+    }
+    return (pa && (pa.short_name || pa.repo)) || '';
+  }
+
+  function plainMath(str) {
+    if (window.MathFolioRenderer && window.MathFolioRenderer.plainMathText) {
+      return window.MathFolioRenderer.plainMathText(str);
+    }
+    return String(str ?? '');
+  }
+
+  function truncVis(str, maxW, fontSize) {
+    if (window.MathFolioRenderer && window.MathFolioRenderer.truncateVisual) {
+      return window.MathFolioRenderer.truncateVisual(str, maxW, fontSize);
+    }
+    const s = String(str ?? '');
+    return s.length > 22 ? s.slice(0, 21) + '…' : s;
   }
 
   function t(key) {
@@ -881,13 +917,14 @@
         return `
           <article class="prior-art-card">
             <div class="prior-art-top">
-              <a class="mono" style="font-weight:700;font-size:12px;" href="${esc(pa.url)}" target="_blank" rel="noopener">${esc(pa.repo)} ↗</a>
+              <a style="font-weight:700;font-size:13px;" href="${esc(pa.url)}" target="_blank" rel="noopener">${fmtMathHtml(priorArtDisp(pa))} ↗</a>
               <span class="pill ${pillCls}">${esc(stText)}</span>
             </div>
-            <div class="prior-art-title">${esc(isZh ? pa.title_zh : pa.title_en)}</div>
-            <div class="prior-art-desc">${esc(isZh ? pa.reusable_zh : pa.reusable_en)}</div>
+            <div class="prior-art-title">${fmtMathHtml(isZh ? pa.title_zh : pa.title_en)}</div>
+            <div class="prior-art-desc">${fmtMathHtml(isZh ? pa.reusable_zh : pa.reusable_en)}</div>
             <div class="prior-art-meta">
-              <span>${esc(pa.toolchain || 'Lean 4')}</span>
+              <span>${esc(pa.repo || '')}</span>
+              <span>· ${esc(pa.toolchain || 'Lean 4')}</span>
               ${pa.stars ? `<span>· ★ ${Number(pa.stars).toLocaleString()}</span>` : ''}
               ${nodesStr ? `<span>· ${esc(nodesStr)}</span>` : ''}
             </div>
@@ -918,9 +955,15 @@
     const pillCls = `pill-${st}`;
     const fileUrl = node.file && track.repo_url ? `${track.repo_url}/blob/main/${node.file}` : null;
 
+    const disp = nodeDisp(node, track);
+    const nodeById = Object.fromEntries((graph.nodes || []).map((x) => [x.id, x]));
     const depsHtml = (node.depends_on || []).length
       ? (node.depends_on || [])
-          .map((d) => `<button class="dep-jump-btn" data-jump="${esc(d)}" type="button">${esc(d)}</button>`)
+          .map((d) => {
+            const dn = nodeById[d];
+            const dLbl = dn ? `${d} · ${plainMath(nodeDisp(dn, track).title)}` : d;
+            return `<button class="dep-jump-btn" data-jump="${esc(d)}" type="button">${esc(dLbl)}</button>`;
+          })
           .join('')
       : `<span class="muted">${t('rootNone')}</span>`;
 
@@ -965,21 +1008,19 @@
           .join('')
       : `<div style="font-size:12px;color:var(--ink-3);">${t('noTraces')}</div>`;
 
+    const stLabel =
+      window.MathFolioRenderer && window.MathFolioRenderer.statusLabel
+        ? window.MathFolioRenderer.statusLabel(st, state.lang)
+        : st.toUpperCase();
+
     el.innerHTML = `
       <div class="drawer-head">
         <div class="drawer-id-row">
           <span class="drawer-id">${esc(track.code)} · ${esc(node.id)}</span>
-          <span class="pill ${pillCls}">${esc(st.toUpperCase())}</span>
+          <span class="pill ${pillCls}">${esc(stLabel)}</span>
         </div>
-        <h3 class="drawer-title">${esc(node.title)}</h3>
-        <div class="drawer-file">
-          ${fileUrl ? `<a href="${esc(fileUrl)}" target="_blank" rel="noopener">${esc(node.file)} ↗</a>` : esc(node.file || '')}
-        </div>
-      </div>
-
-      <div>
-        <div class="sec-label">${t('secSpec')}</div>
-        <div class="code-box">${esc(node.target_prop || (node.declarations || []).join('\n') || '—')}</div>
+        <h3 class="drawer-title">${fmtMathHtml(disp.title)}</h3>
+        ${disp.formula ? `<div class="drawer-formula">${fmtMathHtml(disp.formula)}</div>` : ''}
       </div>
 
       <div>
@@ -992,7 +1033,7 @@
           <div class="meta-k">${t('metaAxioms')}</div>
           <div class="meta-v">${st === 'verified' ? 'propext, Classical.choice, Quot.sound ✓' : t('axiomsPending')}</div>
           <div class="meta-k">${t('metaAntiCheat')}</div>
-          <div class="meta-v">${rej > 0 ? `<span style="color:var(--rose);font-weight:700;">⊗ ${rej} blocked</span>` : '0 violations'}</div>
+          <div class="meta-v">${rej > 0 ? `<span style="color:var(--rose);font-weight:700;">${state.lang === 'zh' ? `拦截 ${rej} 次` : `${rej} blocked`}</span>` : (state.lang === 'zh' ? '0 次违规' : '0 violations')}</div>
           ${node.verified_pr ? `<div class="meta-k">${t('metaPr')}</div><div class="meta-v"><a href="${esc(track.repo_url)}/pull/${node.verified_pr}" target="_blank" rel="noopener">PR #${node.verified_pr} (${esc(node.verified_commit || '')}) ↗</a></div>` : ''}
         </div>
       </div>
@@ -1002,6 +1043,12 @@
       <div>
         <div class="sec-label">${t('secTrace')} (${traces.length})</div>
         <div class="trace-list">${traceHtml}</div>
+      </div>
+
+      <div>
+        <div class="sec-label">${t('secSpec')}</div>
+        ${node.file ? `<div class="drawer-file" style="margin-bottom:6px;">${fileUrl && !String(node.file).startsWith('/') ? `<a href="${esc(fileUrl)}" target="_blank" rel="noopener">${esc(node.file)} ↗</a>` : esc(node.file)}</div>` : ''}
+        <div class="code-box">${esc(node.target_prop || (node.declarations || []).join('\n') || '—')}</div>
       </div>
     `;
 
@@ -1044,23 +1091,38 @@
     svgEl.classList.add('hidden');
     listEl.classList.remove('hidden');
 
+    const nodeById = Object.fromEntries((graph.nodes || []).map((x) => [x.id, x]));
     listEl.innerHTML = graph.nodes
       .filter((n) => n.kind !== 'reduction_gate')
       .map((n) => {
         const st = snap.statusMap[n.id] || 'blocked';
         const owner = snap.ownerMap[n.id] ? actorMap[snap.ownerMap[n.id]] : null;
         const sel = state.selectedId === n.id ? 'selected' : '';
+        const disp = nodeDisp(n, track);
+        const stLabel =
+          window.MathFolioRenderer && window.MathFolioRenderer.statusLabel
+            ? window.MathFolioRenderer.statusLabel(st, state.lang)
+            : st.toUpperCase();
+        const depNames = (n.depends_on || []).map((d) => {
+          const dn = nodeById[d];
+          return dn ? `${d} ${plainMath(nodeDisp(dn, track).title)}` : d;
+        });
+        const depSummary = depNames.length
+          ? `${state.lang === 'zh' ? '前置：' : 'Requires: '}${depNames.join(' · ')}`
+          : state.lang === 'zh'
+          ? '起始引理（无前置）'
+          : 'Root Lemma';
         return `
           <div class="list-node-card ${st} ${sel}" data-id="${esc(n.id)}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong class="mono">${esc(track.code)} · ${esc(n.id)}</strong>
-              <span class="pill pill-${st}">${esc(st.toUpperCase())}</span>
+              <span class="pill pill-${st}">${esc(stLabel)}</span>
             </div>
-            <div style="font-weight:600;font-size:13.5px;">${esc(n.title)}</div>
-            <div class="mono muted" style="font-size:11px;">${esc(n.file || '')}</div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:auto;">
-              <span>Deps: ${(n.depends_on || []).join(', ') || 'Root'}</span>
-              <span>${owner ? esc(owner.display_name) : ''}</span>
+            <div style="font-family:var(--font-serif);font-weight:700;font-size:14.5px;color:var(--ink);">${fmtMathHtml(disp.title)}</div>
+            <div class="math-expr" style="font-size:12px;color:var(--ink-2);line-height:1.4;">${fmtMathHtml(disp.formula)}</div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--ink-3);margin-top:auto;padding-top:4px;">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(depSummary)}</span>
+              <span style="flex-shrink:0;">${owner ? esc(owner.display_name) : ''}</span>
             </div>
           </div>`;
       })
@@ -1093,7 +1155,7 @@
     // Update top track ribbon & Playground link
     const isZh = state.lang === 'zh';
     document.getElementById('ribbon-code').textContent = track.code;
-    document.getElementById('ribbon-title').textContent = isZh ? track.title_zh : track.title_en;
+    document.getElementById('ribbon-title').innerHTML = fmtMathHtml(isZh ? track.title_zh : track.title_en);
     document.getElementById('ribbon-toolchain').textContent = track.lean_toolchain || 'lean4:v4.34.1';
     document.getElementById('ribbon-ci').innerHTML = (!track.repo_url && !track.main_ci)
       ? `<span class="pill pill-open">Playground Exact Verifier</span>`
@@ -1185,14 +1247,14 @@
       const edEl = document.getElementById('embed-folio-edition');
       const fullLink = document.getElementById('embed-folio-full');
       if (numEl) numEl.textContent = fMeta.numeral;
-      if (titleEl) titleEl.textContent = isZh ? track.title_zh : track.title_en;
+      if (titleEl) titleEl.innerHTML = fmtMathHtml(isZh ? track.title_zh : track.title_en);
       const tcRaw = String(track.lean_toolchain || 'LEAN 4.34.1');
       const tcLabel = tcRaw.includes('v4.')
         ? `LEAN ${tcRaw.split('v').pop()}`
         : tcRaw.includes('FWHT')
         ? 'EXACT FWHT'
         : tcRaw.toUpperCase();
-      if (edEl) edEl.textContent = `${fMeta.symbol} · ${tcLabel} · FORMAL PROOF FOLIO`;
+      if (edEl) edEl.innerHTML = `${fmtMathHtml(fMeta.symbol)} · ${tcLabel} · FORMAL PROOF FOLIO`;
       if (fullLink) fullLink.href = `/folio?track=${encodeURIComponent(track.id)}`;
 
       const fSvg = document.getElementById('folio-embed-svg');
@@ -1285,7 +1347,7 @@
       const quickLayout = computeFallbackLayout(visibleNodes, visibleEdges);
       if (badgeEl) badgeEl.textContent = 'Topo → ELKjs…';
       if (shouldRefit) fitViewToLayout(quickLayout);
-      drawSvgGraph(visibleNodes, visibleEdges, quickLayout, snap, actorMap);
+      drawSvgGraph(visibleNodes, visibleEdges, quickLayout, snap, actorMap, track);
     }
 
     const layout = await computeElkLayout(cacheKey, visibleNodes, visibleEdges);
@@ -1297,10 +1359,10 @@
       fitViewToLayout(layout);
     }
 
-    drawSvgGraph(visibleNodes, visibleEdges, layout, snap, actorMap);
+    drawSvgGraph(visibleNodes, visibleEdges, layout, snap, actorMap, track);
   }
 
-  function drawSvgGraph(nodes, edges, layout, snap, actorMap) {
+  function drawSvgGraph(nodes, edges, layout, snap, actorMap, track) {
     const edgesLayer = document.getElementById('edges-layer');
     const nodesLayer = document.getElementById('nodes-layer');
     if (!edgesLayer || !nodesLayer) return;
@@ -1409,15 +1471,21 @@
           pulse = `<rect class="pulse-ring-sky" x="${p.x - 2.5}" y="${p.y - 2.5}" width="${p.width + 5}" height="${p.height + 5}" rx="${rx + 2}" />`;
         }
 
-        const maxChars = isSub ? 21 : 23;
-        const shortTitle = n.title.length > maxChars ? n.title.slice(0, maxChars - 1).trimEnd() + '…' : n.title;
-        const footerY = p.y + p.height - 11;
-        const dividerY = p.y + p.height - 27;
+        const disp = nodeDisp(n, track);
+        const titleMaxW = p.width - 24;
+        const shortTitle = truncVis(disp.title, titleMaxW, 12.6);
+        const shortFormula = truncVis(disp.formula, titleMaxW, 10.6);
+        const footerY = p.y + p.height - 10;
+        const dividerY = p.y + p.height - 25;
+        const stBadgeText =
+          window.MathFolioRenderer && window.MathFolioRenderer.statusLabel
+            ? (st === 'verified' ? '✓ ' : '') + window.MathFolioRenderer.statusLabel(st, state.lang)
+            : col.badge;
 
         const ownerBadge = owner
           ? `<circle cx="${p.x + 14}" cy="${footerY - 3.5}" r="4.2" fill="${esc(owner.color)}" />
-             <text x="${p.x + 23}" y="${footerY}" font-family="var(--font-mono)" font-size="10.2" font-weight="600" fill="var(--ink-2)">${esc(owner.display_name)} · ${owner.kind === 'agent' ? 'AI' : 'Human'}</text>`
-          : `<text x="${p.x + 12}" y="${footerY}" font-family="var(--font-mono)" font-size="10" fill="var(--ink-3)">${esc(st === 'open' ? t('readyToClaim') : t('waitingDeps'))}</text>`;
+             <text x="${p.x + 23}" y="${footerY}" font-family="var(--font-sans)" font-size="10.2" font-weight="600" fill="var(--ink-2)">${esc(owner.display_name)} · ${owner.kind === 'agent' ? 'AI' : 'Human'}</text>`
+          : `<text x="${p.x + 12}" y="${footerY}" font-family="var(--font-sans)" font-size="10" fill="var(--ink-3)">${esc(st === 'open' ? t('readyToClaim') : t('waitingDeps'))}</text>`;
 
         const rejBadge =
           rej > 0
@@ -1439,9 +1507,10 @@
             ${pulse}
             <rect class="node-rect" x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="${rx}"
                   fill="${col.fill}" stroke="${col.stroke}" stroke-width="${isMain ? 2.4 : 1.7}" stroke-dasharray="${strokeDash}" />
-            <text x="${p.x + 12}" y="${p.y + 20}" font-family="var(--font-mono)" font-size="11.5" font-weight="800" fill="${col.text}">${isMain ? '★ ' : ''}${esc(n.id)}</text>
-            <text x="${p.x + p.width - 10}" y="${p.y + 20}" text-anchor="end" font-family="var(--font-mono)" font-size="9.8" font-weight="700" fill="${col.text}">${esc(col.badge)}</text>
-            <text x="${p.x + 12}" y="${p.y + 42}" font-size="12.2" font-weight="600" fill="var(--ink)">${esc(shortTitle)}</text>
+            <text x="${p.x + 12}" y="${p.y + 19}" font-family="var(--font-mono)" font-size="11.2" font-weight="800" fill="${col.text}">${isMain ? '★ ' : ''}${esc(n.id)}</text>
+            <text x="${p.x + p.width - 10}" y="${p.y + 19}" text-anchor="end" font-family="var(--font-sans)" font-size="10" font-weight="700" fill="${col.text}">${esc(stBadgeText)}</text>
+            <text class="dag-node-title" data-math="${esc(shortTitle)}" x="${p.x + 12}" y="${p.y + 40}" font-family="var(--font-serif)" font-size="12.6" font-weight="700" fill="var(--ink)">${esc(plainMath(shortTitle))}</text>
+            <text class="dag-node-formula" data-math="${esc(shortFormula)}" x="${p.x + 12}" y="${p.y + 57}" font-family="var(--font-math)" font-size="10.6" font-weight="500" fill="var(--ink-2)">${esc(plainMath(shortFormula))}</text>
             <line x1="${p.x + 10}" y1="${dividerY}" x2="${p.x + p.width - 10}" y2="${dividerY}" stroke="var(--border)" />
             ${ownerBadge}
             ${prPill}
@@ -1449,6 +1518,15 @@
           </g>`;
       })
       .join('');
+
+    if (window.MathFolioRenderer && window.MathFolioRenderer.appendSvgMath) {
+      nodesLayer.querySelectorAll('.dag-node-title').forEach((el) => {
+        window.MathFolioRenderer.appendSvgMath(el, el.getAttribute('data-math') || '', 12.6);
+      });
+      nodesLayer.querySelectorAll('.dag-node-formula').forEach((el) => {
+        window.MathFolioRenderer.appendSvgMath(el, el.getAttribute('data-math') || '', 10.6);
+      });
+    }
 
     nodesLayer.querySelectorAll('.node-g').forEach((g) => {
       g.addEventListener('click', (ev) => {
@@ -1458,11 +1536,11 @@
       });
       g.addEventListener('mouseenter', () => {
         state.hoverId = g.getAttribute('data-id');
-        drawSvgGraph(nodes, edges, layout, snap, actorMap);
+        drawSvgGraph(nodes, edges, layout, snap, actorMap, track);
       });
       g.addEventListener('mouseleave', () => {
         state.hoverId = null;
-        drawSvgGraph(nodes, edges, layout, snap, actorMap);
+        drawSvgGraph(nodes, edges, layout, snap, actorMap, track);
       });
     });
 

@@ -104,12 +104,18 @@
     const edEl = document.getElementById('folio-edition');
     const langBtn = document.getElementById('folio-lang-btn');
 
+    const fmtHtml = (s) =>
+      window.MathFolioRenderer && window.MathFolioRenderer.formatMathHtml
+        ? window.MathFolioRenderer.formatMathHtml(s)
+        : String(s ?? '');
+
     if (numEl) numEl.textContent = meta.numeral;
     if (titleEl) {
-      titleEl.textContent =
+      const rawTitle =
         state.lang === 'en'
           ? track.title_en || meta.enTag
           : `${track.title_zh || meta.zhTag}`;
+      titleEl.innerHTML = fmtHtml(rawTitle);
     }
     const tcRaw = String(track.lean_toolchain || 'LEAN 4.34.1');
     const tcLabel = tcRaw.includes('v4.')
@@ -117,7 +123,7 @@
       : tcRaw.includes('FWHT')
       ? 'EXACT FWHT'
       : tcRaw.toUpperCase();
-    if (edEl) edEl.textContent = `${meta.symbol} · ${tcLabel} · FORMAL PROOF FOLIO`;
+    if (edEl) edEl.innerHTML = `${fmtHtml(meta.symbol)} · ${tcLabel} · FORMAL PROOF FOLIO`;
     if (langBtn) langBtn.textContent = state.lang === 'en' ? '中文' : 'EN';
 
     renderTrackStrip();

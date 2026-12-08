@@ -24,9 +24,10 @@
   --slate-bg: #f1f5f9;
   --edge-default: #cbd5e1;
   --shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Segoe UI", sans-serif;
-  --font-serif: "Iowan Old Style", "Georgia", "Songti SC", serif;
-  --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", "DejaVu Sans", sans-serif;
+  --font-serif: "STIX Two Text", "Iowan Old Style", "Georgia", "Songti SC", "Noto Serif SC", "DejaVu Serif", serif;
+  --font-math: "STIX Two Math", "STIX Two Text", "Cambria Math", "Latin Modern Math", "DejaVu Serif", "Georgia", "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+  --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
 }
 
 [data-theme="dark"] {
@@ -372,7 +373,7 @@ svg#dag-svg { width: 100%; height: 100%; display: block; user-select: none; }
 /* Fallback List View */
 .fallback-list {
   position: absolute;
-  inset: 60px 14px 52px 14px;
+  inset: 96px 14px 52px 14px;
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -455,8 +456,9 @@ svg#dag-svg { width: 100%; height: 100%; display: block; user-select: none; }
 .drawer-head { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
 .drawer-id-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .drawer-id { font-family: var(--font-mono); font-weight: 800; font-size: 13px; color: var(--ink); }
-.drawer-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; line-height: 1.35; }
-.drawer-file { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); word-break: break-all; }
+.drawer-title { font-family: var(--font-serif); font-size: 15.5px; font-weight: 700; margin: 0 0 5px; line-height: 1.35; }
+.drawer-formula { font-family: var(--font-math); font-size: 12.5px; color: var(--emerald); background: var(--emerald-bg); border-left: 2.5px solid var(--emerald); padding: 4px 8px; border-radius: 4px; margin-bottom: 6px; line-height: 1.45; }
+.drawer-file { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); word-break: break-all; }
 
 .pill {
   display: inline-flex;
