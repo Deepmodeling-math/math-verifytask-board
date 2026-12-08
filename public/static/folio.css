@@ -1378,3 +1378,14 @@ svg.folio-svg {
   .folio-track-pill { padding: 5px 9px; font-size: 11.5px; }
   .folio-bottom-caption { order: 3; font-size: 10.5px; }
 }
+
+.folio-prompt-btn {
+  border-color: var(--folio-green) !important;
+  background: var(--folio-green-soft) !important;
+  color: var(--folio-green) !important;
+  font-weight: 700 !important;
+}
+.folio-prompt-btn.copied {
+  background: var(--folio-green) !important;
+  color: #ffffff !important;
+}

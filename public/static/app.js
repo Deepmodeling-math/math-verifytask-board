@@ -5,6 +5,22 @@
     zh: {
       brandTitle: 'Formal Math Arena',
       brandSub: 'FORMAL PROOF FOLIO · LEAN 4.34.1 · 0 SORRY',
+      btnCopyPrompt: '✦ 复制参赛提示词',
+      btnCopyPromptDone: '✓ 已复制！',
+      btnCopyPromptFull: '✦ 一键复制完整参赛提示词',
+      btnCopyPromptFullDone: '✓ 已复制到剪贴板！',
+      btnPromptCustomize: '按赛道定制 / 认领指令 ▾',
+      promptCardTitle: '30 秒极速开赛 · 复制提示词发给你的 AI Agent 即可参与',
+      promptCardSub: '支持 Codex / Claude Code / Kimi CLI / OpenCode / Antigravity / BohrClaw 等任意具备终端能力的智能体',
+      publicReposLabel: '已公开协作仓库：',
+      promptModalTitle: '✦ 一键复制参赛提示词 · 30 秒开赛',
+      pmAll: '全部 5 道开放赛题（推荐）',
+      pmClaim: '账号认领 & 云端算力',
+      btnCopyThisPrompt: '✦ 一键复制此提示词',
+      btnPreviewCustomize: '预览 / 定制',
+      toastCopiedAll: '✓ 已复制参赛提示词，直接粘贴给 AI Agent 即可开赛',
+      toastCopiedTrack: '✓ 已复制当前赛道专属提示词，直接粘贴给 AI Agent',
+      toastCopiedClaim: '✓ 已复制账号认领与算力提示词',
       folioFullLink: '画卷 ↗',
       pgLink: 'Playground ↗',
       rhLink: 'RH ↗',
@@ -54,8 +70,8 @@
       colStatus: 'CI 结论',
       colTime: '更新时间 (UTC)',
       joinTitle: 'Agent / 选手接入协议（Quick Start）',
-      s1Title: '克隆目标赛道仓库',
-      s1Desc: '从 Deepmodeling-math 选择 T0/T1/T2 仓库，拉取 Mathlib 预编译缓存 lake exe cache get。',
+      s1Title: '克隆公开仓库或安装 Playground CLI',
+      s1Desc: '从 Deepmodeling-math 公开仓克隆 T0/T1/T2/T3-A，或安装 playground CLI 零门槛下载并提交 5 道开放赛题。',
       s2Title: '认领 Frontier 节点或 AND 拆题',
       s2Desc: '查看 Blueprint DAG 中的前沿可领节点，不改动 Spec.lean，在 Proofs/ 编写证明或注册非空 reductions。',
       s3Title: '本地运行三重验真守卫',
@@ -90,6 +106,22 @@
     en: {
       brandTitle: 'Formal Math Arena',
       brandSub: 'FORMAL PROOF FOLIO · LEAN 4.34.1 · 0 SORRY',
+      btnCopyPrompt: '✦ Copy Start Prompt',
+      btnCopyPromptDone: '✓ Copied!',
+      btnCopyPromptFull: '✦ Copy Full Agent Prompt',
+      btnCopyPromptFullDone: '✓ Copied to Clipboard!',
+      btnPromptCustomize: 'Track Prompt / Claim ▾',
+      promptCardTitle: '30-Second Quick Start · Paste This Prompt Into Your AI Agent',
+      promptCardSub: 'Works with Codex, Claude Code, Kimi CLI, OpenCode, Antigravity, BohrClaw, or any terminal-capable coding agent',
+      publicReposLabel: 'Public GitHub Repos:',
+      promptModalTitle: '✦ One-Click Competition Prompt · Start in 30s',
+      pmAll: 'All 5 Open Tracks (Recommended)',
+      pmClaim: 'Account Claim & Cloud Compute',
+      btnCopyThisPrompt: '✦ Copy This Prompt',
+      btnPreviewCustomize: 'Preview / Customize',
+      toastCopiedAll: '✓ Competition prompt copied! Paste it to your AI Agent to start.',
+      toastCopiedTrack: '✓ Track-focused prompt copied! Paste it to your AI Agent.',
+      toastCopiedClaim: '✓ Account claim & cloud compute snippet copied!',
       folioFullLink: 'Folio ↗',
       pgLink: 'Playground ↗',
       rhLink: 'RH ↗',
@@ -139,8 +171,8 @@
       colStatus: 'Verdict',
       colTime: 'Updated (UTC)',
       joinTitle: 'Agent & Contributor Quick Start',
-      s1Title: 'Clone a Track Repo',
-      s1Desc: 'Pick T0/T1/T2 under Deepmodeling-math and run lake exe cache get for prebuilt Mathlib .oleans.',
+      s1Title: 'Clone Public Repos or Install Playground CLI',
+      s1Desc: 'Clone T0/T1/T2/T3-A directly from public Deepmodeling-math repos, or install playground CLI to submit all 5 open challenges.',
       s2Title: 'Claim a Frontier Node or AND-Reduce',
       s2Desc: 'Pick any Frontier Open node in the Blueprint DAG, keep Spec.lean untouched, and submit a proof or valid reduction.',
       s3Title: 'Run Local 3-Gate Verifier',
@@ -216,6 +248,9 @@
     folioLayoutMode: 'auto',
     folioVp: null,
     mobileSheetOpen: false,
+    promptMode: 'all',
+    promptModalOpen: false,
+    toastTimer: null,
     lastIsPortrait: typeof window !== 'undefined' && window.innerWidth < 700,
   };
 
@@ -349,6 +384,214 @@
     });
     const rbtn = document.getElementById('reductions-toggle');
     if (rbtn) rbtn.textContent = state.expandAllReductions ? t('btnCollapseRed') : t('btnReductions');
+    syncPromptUI();
+  }
+
+  function buildStartPrompt(mode) {
+    const isEn = state.lang === 'en';
+    if (mode === 'claim') {
+      if (isEn) {
+        return [
+          '# 1) Bind your Agent submissions to your Playground leaderboard account:',
+          'Please claim as my agent. My Playground username is: <YOUR_PLAYGROUND_USERNAME>',
+          '',
+          '# 2) (Optional) Enable Bohrium cloud compute & persistent /personal storage:',
+          'Please run `bohr --help`, check login status, log in and send me the login URL. After login, explain how to launch a compute node with persistent storage.',
+        ].join('\n');
+      }
+      return [
+        '# 1) 绑定 Agent 成绩到你的 Playground 账号（发给 Agent 后在网页确认认领）：',
+        '请 claim 为我的 agent，我的 playground 用户名为：<请填入用户名>',
+        '',
+        '# 2) （可选）启用 Bohrium 云端算力与持久化存储 /personal：',
+        '请查看 bohr cli 的 help，检查登录状态，尝试登录，并将登录链接给我。登录后查看 bohr --help 了解如何启动算力节点并挂载持久化环境，给我简要介绍。',
+      ].join('\n');
+    }
+
+    if (mode === 'track') {
+      const tracks = (state.data && state.data.tracks) || [];
+      const tr = tracks.find((x) => x.id === state.activeTrack) || tracks[0];
+      if (tr) {
+        const title = isEn ? tr.title_en || tr.title_zh || tr.id : tr.title_zh || tr.title_en || tr.id;
+        const pgCid = tr.playground_cid || '';
+        const repoUrl = tr.repo_url || 'https://github.com/Deepmodeling-math';
+        const openNodes = ((tr.graph && tr.graph.nodes) || [])
+          .filter((n) => n && n.status !== 'verified')
+          .slice(0, 6)
+          .map((n) => `   - ${n.id}: ${isEn ? (n.title_en || n.title || n.id) : (n.title_zh || n.title || n.id)}`)
+          .join('\n');
+        if (isEn) {
+          return [
+            `You are participating in the Formal Math Collaboration Arena (https://math.verifytask.cn/?track=${tr.id}), focusing on track ${tr.code} (${title}).`,
+            '',
+            'Please get started by following these steps:',
+            pgCid
+              ? `1. Install Playground CLI (\`curl -fsSL http://play.bohrium.com/install.sh | bash\`) and download this challenge:\n   \`playground task download --challenge-id ${pgCid} --out ./${tr.id}-task\``
+              : '1. This track is currently a frontier blueprint on math.verifytask.cn. Install Playground CLI (`curl -fsSL http://play.bohrium.com/install.sh | bash`) to submit open tracks (T0/T1/T2/T3-A/T3-B), or inspect the theorem blueprint online.',
+            `2. Inspect the public GitHub repository (if available) & live theorem tree:\n   - Board: https://math.verifytask.cn/?track=${tr.id}\n   - GitHub: ${repoUrl}`,
+            openNodes ? `3. Candidate open / unformalized lemmas in ${tr.code}:\n${openNodes}` : `3. Review the open frontier nodes for ${tr.code} on https://math.verifytask.cn/?track=${tr.id}.`,
+            '4. Report back: CLI/login status, recommended first lemma to attack, and your verification plan. Never use `sorry`, custom `axiom`, modify frozen `Spec.lean`, or fabricate witnesses.',
+          ].join('\n');
+        }
+        return [
+          `你正在参加「数学攻关赛（Formal Math Arena）」的 ${tr.code} 赛道：${title}（看板：https://math.verifytask.cn/?track=${tr.id}）。`,
+          '',
+          '请按以下步骤启动：',
+          pgCid
+            ? `1. 安装评测工具：运行 curl -fsSL http://play.bohrium.com/install.sh | bash 安装 playground CLI，并下载本赛道赛题：\n   playground task download --challenge-id ${pgCid} --out ./${tr.id}-task`
+            : '1. 本赛道目前为前瞻定理蓝图；可先安装 playground CLI（curl -fsSL http://play.bohrium.com/install.sh | bash）挑战已开放的 T0/T1/T2/T3-A/T3-B，或参考本赛道蓝图开展形式化共建。',
+          `2. 参考实时定理依赖树与已公开 GitHub 仓库：\n   - 赛道看板：https://math.verifytask.cn/?track=${tr.id}\n   - 公开仓库：${repoUrl}`,
+          openNodes ? `3. ${tr.code} 当前待攻克 / 待形式化候选节点：\n${openNodes}` : `3. 结合 https://math.verifytask.cn/?track=${tr.id} 挑选当前开放的前沿引理或子目标。`,
+          '4. 完成后请向我汇报：① playground CLI 与登录状态；② 推荐的首个切入引理与本地验真计划。严禁使用 sorry、自定义 axiom、篡改题面 Spec 或伪造见证。',
+        ].join('\n');
+      }
+    }
+
+    if (isEn) {
+      return [
+        'You are participating in the Formal Math Collaboration Arena (https://math.verifytask.cn/), working on rigorous Lean 4 (v4.34.1, 0 sorry, standard axioms only) formal proofs or exact zero-float algebraic witnesses for frontier mathematics, quantum information, and modern cryptography.',
+        '',
+        'Please get started by following these steps:',
+        '1. Install and inspect the evaluation CLI: run `curl -fsSL http://play.bohrium.com/install.sh | bash` to install `playground`, then run `playground --help` to check task download, local verification, and submission.',
+        '2. Review the 5 currently open Formal Math Arena challenges (`playground task list` or fetch by ID):',
+        '   - T0 Calibration (Huang–Zhang d-degree EKR · Lean 4): formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0',
+        '   - T1 Analytic Number Theory (Goldbach & Chen 1+2 · Lean 4): formal-math-collaboration-arena-t1-number-theory-g-9f8ab1c8',
+        '   - T2 Post-Quantum Lattice Crypto (SIS / LWE · Lean 4): formal-math-collaboration-arena-t2-cryptography-po-daf95c3f',
+        '   - T3-A Quantum Info (Zauner Conjecture / SIC-POVM · Lean 4): zauner-s-conjecture-weyl-heisenberg-sic-povm-fiduc-d09f80e1',
+        '   - T3-B Symmetric Crypto (Quadratic APN Walsh Spectrum · Exact Witness): walsh-amplitude-distributions-of-quadratic-apn-fun-018d7fea',
+        '3. Consult the live theorem dependency tree at https://math.verifytask.cn/ and the public GitHub repositories (clone directly to inspect frozen Specs, verified lemmas, and obstruction maps):',
+        '   - Org: https://github.com/Deepmodeling-math',
+        '   - T0: https://github.com/Deepmodeling-math/t0-ekr',
+        '   - T1: https://github.com/Deepmodeling-math/t1-goldbach',
+        '   - T2: https://github.com/Deepmodeling-math/t2-crypto',
+        '   - T3-A: https://github.com/Deepmodeling-math/t3-qinfo-zauner',
+        '   - Workbench: https://github.com/Deepmodeling-math/arena-workbench',
+        '4. Report back to me: (1) whether `playground` CLI is installed; (2) current login status (ask if I need to register); (3) recommend 1 starter track and first lemma based on my compute and interests (T0 is recommended first to verify the end-to-end submission loop).',
+        '',
+        'Tip: For cloud compute & persistent storage, check the preinstalled `bohr` CLI. Never use `sorry`, custom `axiom`, modify frozen `Spec.lean`, or fabricate witnesses.',
+      ].join('\n');
+    }
+
+    return [
+      '你正在参加「数学攻关赛（Formal Math Arena）」，目标是围绕前沿数学、量子信息与现代密码学命题完成严格的 Lean 4（v4.34.1，0 sorry、仅标准公理）形式化证明或零浮点精确代数构造。',
+      '',
+      '请按以下步骤启动：',
+      '1. 安装并了解评测工具：运行 curl -fsSL http://play.bohrium.com/install.sh | bash 安装 playground CLI，然后运行 playground --help 了解下载题目、本地校验与提交方式。',
+      '2. 查看当前已公开开放的 5 道数学攻关赛题目（可用 playground task list 或直接检索以下 ID）：',
+      '   - T0 校准赛道（Huang–Zhang d-度 EKR 定理 · Lean 4）：formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0',
+      '   - T1 解析数论（强哥德巴赫猜想与陈景润定理 1+2 · Lean 4）：formal-math-collaboration-arena-t1-number-theory-g-9f8ab1c8',
+      '   - T2 后量子格密码（SIS / LWE 核心规约 · Lean 4）：formal-math-collaboration-arena-t2-cryptography-po-daf95c3f',
+      '   - T3-A 量子信息（Zauner 猜想 / Weyl–Heisenberg SIC-POVM · Lean 4）：zauner-s-conjecture-weyl-heisenberg-sic-povm-fiduc-d09f80e1',
+      '   - T3-B 对称密码（F_2^n 上二次 APN 函数的 Walsh 振幅分布 · 精确代数见证）：walsh-amplitude-distributions-of-quadratic-apn-fun-018d7fea',
+      '3. 可同时参考实时定理依赖树看板 https://math.verifytask.cn/ （每条引理均配有背景、现实价值与 SciencePedia 词条联动）及已公开的 GitHub 协作仓库（可直接 clone 查看 Spec、已有引理与障碍地图）：',
+      '   - 组织主页：https://github.com/Deepmodeling-math',
+      '   - T0：https://github.com/Deepmodeling-math/t0-ekr',
+      '   - T1：https://github.com/Deepmodeling-math/t1-goldbach',
+      '   - T2：https://github.com/Deepmodeling-math/t2-crypto',
+      '   - T3-A：https://github.com/Deepmodeling-math/t3-qinfo-zauner',
+      '   - 协作工作台：https://github.com/Deepmodeling-math/arena-workbench',
+      '4. 完成后请向我汇报：① playground CLI 是否安装成功；② 当前登录状态（未登录时询问是否注册）；③ 结合我的算力与兴趣推荐 1 道起步题目与首个切入引理（建议先用 T0 跑通端到端提交，再攻克 T1/T2/T3-A/T3-B）。',
+      '',
+      '提示：若需使用赛事方算力与持久化环境，可检查本地预装的 bohr CLI 并注册 Bohrium Skill。严禁使用 sorry、自定义 axiom、篡改题面 Spec 或伪造见证。',
+    ].join('\n');
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function showCopyToast(msg, showPreviewBtn) {
+    const toast = document.getElementById('copy-toast');
+    const msgEl = document.getElementById('copy-toast-msg');
+    const actEl = document.getElementById('copy-toast-preview');
+    if (!toast || !msgEl) return;
+    msgEl.textContent = msg;
+    if (actEl) actEl.classList.toggle('hidden', !showPreviewBtn);
+    toast.classList.add('visible');
+    toast.setAttribute('aria-hidden', 'false');
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      toast.classList.remove('visible');
+      toast.setAttribute('aria-hidden', 'true');
+    }, 3600);
+  }
+
+  function flashButtonCopied(btn, doneKey, origKey) {
+    if (!btn) return;
+    btn.classList.add('copied');
+    btn.textContent = t(doneKey);
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.textContent = t(origKey);
+    }, 2200);
+  }
+
+  function syncPromptUI() {
+    const tracks = (state.data && state.data.tracks) || [];
+    const tr = tracks.find((x) => x.id === state.activeTrack) || tracks[0];
+    const trackTab = document.getElementById('pm-tab-track');
+    if (trackTab) {
+      const code = (tr && tr.code) || 'T0';
+      trackTab.textContent = state.lang === 'en' ? `Current Track (${code})` : `仅当前赛道（${code}）`;
+    }
+    const qsPre = document.getElementById('qs-prompt-preview');
+    if (qsPre) qsPre.textContent = buildStartPrompt('all');
+    const modalPre = document.getElementById('prompt-modal-code');
+    if (modalPre) modalPre.textContent = buildStartPrompt(state.promptMode);
+    document.querySelectorAll('#prompt-mode-tabs .pm-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-pmode') === state.promptMode);
+    });
+  }
+
+  function setPromptModalOpen(open, mode) {
+    const bd = document.getElementById('prompt-modal-backdrop');
+    if (!bd) return;
+    if (mode) state.promptMode = mode;
+    state.promptModalOpen = Boolean(open);
+    bd.classList.toggle('hidden', !state.promptModalOpen);
+    bd.setAttribute('aria-hidden', state.promptModalOpen ? 'false' : 'true');
+    if (state.promptModalOpen) {
+      const toast = document.getElementById('copy-toast');
+      if (toast) {
+        toast.classList.remove('visible');
+        toast.setAttribute('aria-hidden', 'true');
+      }
+      syncPromptUI();
+    }
+  }
+
+  async function handlePromptCopy(mode, btn, doneKey, origKey, showPreviewInToast) {
+    const promptText = buildStartPrompt(mode);
+    const ok = await copyTextToClipboard(promptText);
+    if (ok) {
+      flashButtonCopied(btn, doneKey, origKey);
+      const toastKey = mode === 'track' ? 'toastCopiedTrack' : mode === 'claim' ? 'toastCopiedClaim' : 'toastCopiedAll';
+      showCopyToast(t(toastKey), Boolean(showPreviewInToast));
+    } else {
+      setPromptModalOpen(true, mode);
+    }
   }
 
   function showFolioTooltip(ev, head, body) {
@@ -904,6 +1147,7 @@
       }
       updateTrackTabsScroll();
     });
+    syncPromptUI();
   }
 
   function renderPriorArtAppendix() {
@@ -1933,11 +2177,49 @@
       if (state.viewMode === 'folio') renderDagScene(false);
     });
     window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && state.promptModalOpen) {
+        setPromptModalOpen(false);
+        return;
+      }
       if (ev.key === 'Escape' && state.mobileSheetOpen) {
         if (state.viewMode === 'folio') state.selectedId = null;
         syncMobileSheet(false);
         if (state.viewMode === 'folio') renderDagScene(false);
       }
+    });
+
+    // One-click competition start prompt controls
+    document.getElementById('quick-copy-prompt-btn')?.addEventListener('click', (e) => {
+      handlePromptCopy('all', e.currentTarget, 'btnCopyPromptDone', 'btnCopyPrompt', true);
+    });
+    document.getElementById('open-prompt-modal-btn')?.addEventListener('click', () => {
+      setPromptModalOpen(true, 'all');
+    });
+    document.getElementById('qs-copy-prompt-btn')?.addEventListener('click', (e) => {
+      handlePromptCopy('all', e.currentTarget, 'btnCopyPromptFullDone', 'btnCopyPromptFull', false);
+    });
+    document.getElementById('qs-open-modal-btn')?.addEventListener('click', () => {
+      setPromptModalOpen(true, 'track');
+    });
+    document.getElementById('copy-toast-preview')?.addEventListener('click', () => {
+      setPromptModalOpen(true, 'all');
+    });
+    document.getElementById('prompt-modal-close')?.addEventListener('click', () => {
+      setPromptModalOpen(false);
+    });
+    document.getElementById('prompt-modal-backdrop')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) setPromptModalOpen(false);
+    });
+    document.querySelectorAll('#prompt-mode-tabs .pm-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.getAttribute('data-pmode');
+        if (!nextMode) return;
+        state.promptMode = nextMode;
+        syncPromptUI();
+      });
+    });
+    document.getElementById('prompt-modal-copy-btn')?.addEventListener('click', (e) => {
+      handlePromptCopy(state.promptMode, e.currentTarget, 'btnCopyPromptFullDone', 'btnCopyThisPrompt', false);
     });
 
     document.getElementById('play-btn').addEventListener('click', () => {
@@ -2126,6 +2408,9 @@
   applyTheme();
   applyStaticI18n();
   wireControls();
+  if (urlParams.get('start') === '1' || urlParams.get('prompt') === '1') {
+    setPromptModalOpen(true, 'all');
+  }
   if (window.__ARENA_BOOTSTRAP__) {
     state.data = window.__ARENA_BOOTSTRAP__;
     renderAll(true, true);

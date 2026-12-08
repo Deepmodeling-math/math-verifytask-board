@@ -146,6 +146,10 @@
       : tcRaw.toUpperCase();
     if (edEl) edEl.innerHTML = `${fmtHtml(meta.symbol)} · ${tcLabel} · FORMAL PROOF FOLIO`;
     if (langBtn) langBtn.textContent = state.lang === 'en' ? '中文' : 'EN';
+    const pBtn = document.getElementById('folio-copy-prompt-btn');
+    if (pBtn && !pBtn.classList.contains('copied')) {
+      pBtn.textContent = state.lang === 'en' ? '✦ Copy Prompt' : '✦ 复制提示词';
+    }
 
     renderTrackStrip();
 
@@ -295,6 +299,74 @@
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
     localStorage.setItem('math_arena_lang', state.lang);
     render();
+  });
+
+  function getFolioStartPrompt() {
+    if (state.lang === 'en') {
+      return [
+        'You are participating in the Formal Math Collaboration Arena (https://math.verifytask.cn/), working on rigorous Lean 4 (v4.34.1, 0 sorry, standard axioms only) formal proofs or exact zero-float algebraic witnesses.',
+        '',
+        'Please get started:',
+        '1. Install Playground CLI: `curl -fsSL http://play.bohrium.com/install.sh | bash` and inspect `playground --help`.',
+        '2. Check the 5 open challenges:',
+        '   - T0 (EKR · Lean 4): formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0',
+        '   - T1 (Goldbach · Lean 4): formal-math-collaboration-arena-t1-number-theory-g-9f8ab1c8',
+        '   - T2 (Lattice Crypto · Lean 4): formal-math-collaboration-arena-t2-cryptography-po-daf95c3f',
+        '   - T3-A (Zauner · Lean 4): zauner-s-conjecture-weyl-heisenberg-sic-povm-fiduc-d09f80e1',
+        '   - T3-B (APN Walsh · Exact Witness): walsh-amplitude-distributions-of-quadratic-apn-fun-018d7fea',
+        '3. Reference the live theorem tree https://math.verifytask.cn/ and public GitHub repos https://github.com/Deepmodeling-math (t0-ekr, t1-goldbach, t2-crypto, t3-qinfo-zauner, arena-workbench).',
+        '4. Report CLI/login status and recommend 1 starter track & lemma (start with T0 to verify end-to-end submission). Never use sorry, custom axiom, or modify Spec.lean.',
+      ].join('\n');
+    }
+    return [
+      '你正在参加「数学攻关赛（Formal Math Arena）」，目标是围绕前沿数学、量子信息与现代密码学命题完成严格的 Lean 4（v4.34.1，0 sorry、仅标准公理）形式化证明或零浮点精确代数构造。',
+      '',
+      '请按以下步骤启动：',
+      '1. 安装并了解评测工具：运行 curl -fsSL http://play.bohrium.com/install.sh | bash 安装 playground CLI，然后运行 playground --help 了解下载题目、本地校验与提交方式。',
+      '2. 查看当前已公开开放的 5 道数学攻关赛题目（可用 playground task list 或直接检索以下 ID）：',
+      '   - T0 校准赛道（Huang–Zhang d-度 EKR 定理 · Lean 4）：formal-math-collaboration-arena-t0-calibration-hua-25cb2bc0',
+      '   - T1 解析数论（强哥德巴赫猜想与陈景润定理 1+2 · Lean 4）：formal-math-collaboration-arena-t1-number-theory-g-9f8ab1c8',
+      '   - T2 后量子格密码（SIS / LWE 核心规约 · Lean 4）：formal-math-collaboration-arena-t2-cryptography-po-daf95c3f',
+      '   - T3-A 量子信息（Zauner 猜想 / Weyl–Heisenberg SIC-POVM · Lean 4）：zauner-s-conjecture-weyl-heisenberg-sic-povm-fiduc-d09f80e1',
+      '   - T3-B 对称密码（F_2^n 上二次 APN 函数的 Walsh 振幅分布 · 精确代数见证）：walsh-amplitude-distributions-of-quadratic-apn-fun-018d7fea',
+      '3. 可同时参考实时定理依赖树看板 https://math.verifytask.cn/ （每条引理均配有背景、现实价值与 SciencePedia 词条联动）及已公开的 GitHub 协作仓库：',
+      '   - 组织主页：https://github.com/Deepmodeling-math',
+      '   - T0：https://github.com/Deepmodeling-math/t0-ekr | T1：https://github.com/Deepmodeling-math/t1-goldbach | T2：https://github.com/Deepmodeling-math/t2-crypto | T3-A：https://github.com/Deepmodeling-math/t3-qinfo-zauner | 工作台：https://github.com/Deepmodeling-math/arena-workbench',
+      '4. 完成后请向我汇报：① playground CLI 是否安装成功；② 当前登录状态（未登录时询问是否注册）；③ 结合我的算力与兴趣推荐 1 道起步题目与首个切入引理（建议先用 T0 跑通端到端提交，再攻克 T1/T2/T3-A/T3-B）。',
+      '',
+      '提示：若需使用赛事方算力与持久化环境，可检查本地预装的 bohr CLI 并注册 Bohrium Skill。严禁使用 sorry、自定义 axiom、篡改题面 Spec 或伪造见证。',
+    ].join('\n');
+  }
+
+  document.getElementById('folio-copy-prompt-btn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    const text = getFolioStartPrompt();
+    let ok = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+    }
+    if (ok && btn) {
+      btn.classList.add('copied');
+      btn.textContent = state.lang === 'en' ? '✓ Copied!' : '✓ 已复制！';
+      if (btn._t) clearTimeout(btn._t);
+      btn._t = setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.textContent = state.lang === 'en' ? '✦ Copy Prompt' : '✦ 复制提示词';
+      }, 2200);
+    }
   });
 
   document.getElementById('folio-next-track')?.addEventListener('click', () => cycleTrack(1));

@@ -1129,3 +1129,339 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer
   .ci-table td.ci-time { grid-column: 2; grid-row: 4; font-size: 10.5px; text-align: right; white-space: nowrap; }
   .ci-table tr.ci-empty-row { display: block; }
 }
+
+/* ============================================================
+   One-Click Competition Start Prompt CTA, Card, Modal & Toast
+   ============================================================ */
+.prompt-cta-group {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--emerald);
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.16);
+  flex-shrink: 0;
+}
+.prompt-cta-main,
+.prompt-cta-more {
+  border: none;
+  background: var(--emerald);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.14s, background 0.14s;
+}
+[data-theme="dark"] .prompt-cta-main,
+[data-theme="dark"] .prompt-cta-more {
+  background: #059669;
+  color: #f8fafc;
+}
+.prompt-cta-main {
+  padding: 4px 10px;
+  gap: 4px;
+}
+.prompt-cta-more {
+  padding: 4px 7px;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 11px;
+}
+.prompt-cta-main:hover,
+.prompt-cta-more:hover {
+  filter: brightness(1.07);
+}
+.prompt-cta-main.copied,
+.prompt-btn-primary.copied {
+  background: #047857 !important;
+  color: #ffffff !important;
+}
+
+.prompt-quick-card {
+  border: 1px solid rgba(5, 150, 105, 0.34);
+  background: linear-gradient(180deg, var(--emerald-bg) 0%, var(--surface-2) 100%);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prompt-quick-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.prompt-quick-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.prompt-quick-sub {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.prompt-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prompt-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--emerald);
+  background: var(--emerald);
+  color: #ffffff;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.14s, background 0.14s;
+}
+[data-theme="dark"] .prompt-btn-primary {
+  background: #059669;
+  color: #f8fafc;
+}
+.prompt-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.prompt-code-box {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-y: auto;
+  user-select: text;
+}
+.prompt-code-box.compact {
+  max-height: 185px;
+}
+.prompt-code-box.modal-code {
+  max-height: 46vh;
+  flex: 1 1 auto;
+}
+
+.prompt-repos-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.prompt-repos-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.repo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--sky);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.14s, background 0.14s;
+}
+.repo-chip:hover {
+  border-color: var(--sky);
+  background: var(--sky-bg);
+  text-decoration: none;
+}
+
+.prompt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.54);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.prompt-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 86vh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.34);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.prompt-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prompt-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.prompt-modal-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.prompt-modal-close {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.prompt-modal-close:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.prompt-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pm-tab {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+.pm-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+.pm-tab.active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.prompt-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.prompt-modal-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.copy-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 95;
+  background: var(--ink);
+  color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 9px 14px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.32);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: min(560px, calc(100vw - 24px));
+}
+.copy-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+.copy-toast-msg {
+  line-height: 1.35;
+}
+.copy-toast-act {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-toast-act:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+@media (max-width: 768px) {
+  .live-pill { display: none; }
+  .prompt-cta-main { padding: 4px 8px; min-height: 30px; font-size: 11px; }
+  .prompt-cta-more { padding: 4px 6px; min-height: 30px; font-size: 11px; }
+  .prompt-quick-top { flex-direction: column; align-items: stretch; }
+  .prompt-quick-actions { width: 100%; }
+  .prompt-quick-actions .prompt-btn-primary,
+  .prompt-quick-actions .ctrl-btn { flex: 1 1 auto; justify-content: center; }
+  .prompt-modal-backdrop { padding: 10px; align-items: flex-end; }
+  .prompt-modal { max-height: 86dvh; border-radius: 14px 14px 10px 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); gap: 10px; }
+  .prompt-code-box.modal-code { max-height: 36dvh; min-height: 120px; }
+  .prompt-modal-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+  .prompt-modal-foot .prompt-btn-primary { width: 100%; justify-content: center; }
+  .copy-toast { left: 10px; right: 10px; bottom: 12px; transform: translateY(16px); max-width: none; justify-content: space-between; }
+  .copy-toast.visible { transform: translateY(0); }
+}
+
+@media (max-width: 420px) {
+  .brand-title { font-size: 12px; }
+  .prompt-cta-main { padding: 4px 7px; font-size: 10.5px; }
+  .topbar .ctrl-btn { padding: 4px 6px; font-size: 10.5px; }
+}

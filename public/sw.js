@@ -2,7 +2,7 @@
 // Serves / and /folio from local SW memory (<1ms) on repeat visits & route switches,
 // while silently revalidating against Cloudflare Edge via ETag in the background.
 
-const CACHE_NAME = 'math-arena-sw-v20261208-3';
+const CACHE_NAME = 'math-arena-sw-v20261208-4';
 const HTML_PATHS = new Set(['/', '/folio']);
 const PRECACHE_URLS = ['/', '/folio'];
 
