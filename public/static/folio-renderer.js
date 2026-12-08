@@ -18,9 +18,9 @@
     },
     't2-crypto': {
       numeral: 'FOLIO III',
-      symbol: 'Λ_{q}^{⊥}(A) · SIS/LWE',
-      zhTag: '后量子格密码核心规约',
-      enTag: 'Post-Quantum Lattice Reductions',
+      symbol: 'SIVP → LWE/SIS',
+      zhTag: 'Regev / Module-LWE 紧致格规约',
+      enTag: 'Regev / Module-LWE Lattice Reductions',
     },
     't3-qinfo-zauner': {
       numeral: 'FOLIO IV',
@@ -36,15 +36,15 @@
     },
     't4-pubkey-ecc': {
       numeral: 'FOLIO VI',
-      symbol: 'RSA · DH · ECC',
-      zhTag: '现代公钥密码与椭圆曲线',
-      enTag: 'Public-Key Number Theory & ECC',
+      symbol: 'RSA ⇌ Factor · BLS',
+      zhTag: 'Boneh–Venkatesan 猜想与 BLS 配对归约',
+      enTag: 'Boneh–Venkatesan Conjecture & BLS Pairings',
     },
     't5-sym-zk': {
       numeral: 'FOLIO VII',
-      symbol: 'AES · SHA · ZKP',
-      zhTag: '对称密码、哈希与零知识证明',
-      enTag: 'Symmetric Ciphers, Hashing & ZKP',
+      symbol: 'FRI · 1 − ρ · STARK',
+      zhTag: 'RS 容量界邻近间隙猜想与 STARK 健全性',
+      enTag: 'RS Capacity Proximity Gap & STARK Soundness',
     },
   };
 
@@ -236,10 +236,10 @@
       formula_en: 'Q = [k]P · e(aP, bQ) = e(P, Q)^{ab}',
     },
     't4-pubkey-ecc:C6': {
-      title_zh: '现代公钥密码核心定理体系',
-      title_en: 'Modern Public-Key Foundations (RSA · DH · ECC)',
-      formula_zh: 'RSA 分解 · DH 离散对数 · ECC 群律与配对（Shor 迁移界 → T2）',
-      formula_en: 'RSA Factoring · DH DLP · ECC Group Law & Pairings',
+      title_zh: 'Boneh–Venkatesan 猜想与 BLS 配对不可伪造定理',
+      title_en: 'Boneh–Venkatesan Conjecture & BLS Unforgeability',
+      formula_zh: 'RSA ⇌ 分解等价开放猜想 · co-CDH 下 BLS 聚合签名紧致归约',
+      formula_en: 'Open RSA–Factoring Equivalence & Tight BLS Pairing Unforgeability',
     },
     't5-sym-zk:S1': {
       title_zh: '有限域逆元与 AES S 盒',
@@ -272,10 +272,10 @@
       formula_en: '3-Move HVZK + Hash Oracle ⇒ NIZK / Schnorr',
     },
     't5-sym-zk:S6': {
-      title_zh: '对称密码、哈希与零知识体系',
-      title_en: 'Symmetric, Hash & Zero-Knowledge Foundations',
-      formula_zh: 'AES 宽轨迹 · SHA 抗碰撞 · Schwartz–Zippel + Fiat–Shamir',
-      formula_en: 'AES Wide Trail · SHA CR · Schwartz–Zippel + Fiat–Shamir',
+      title_zh: 'FRI / RS 容量界邻近间隙猜想与 STARK 健全性定理',
+      title_en: 'RS Capacity Proximity Gap Conjecture & STARK Soundness',
+      formula_zh: 'RS 码容量界 (1 − ρ) 邻近间隙开放猜想 · Fiat–Shamir STARK 健全性',
+      formula_en: 'Open RS Capacity (1 − ρ) Proximity Gap & Fiat–Shamir STARK Soundness',
     },
   };
 
@@ -553,8 +553,8 @@
     const isEn = lang === 'en';
 
     let title = isEn
-      ? (cat && cat.title_en) || node.title_en || node.title || node.id
-      : (cat && cat.title_zh) || node.title_zh || node.title || node.id;
+      ? node.title_en || (cat && cat.title_en) || node.title || node.id
+      : node.title_zh || (cat && cat.title_zh) || node.title || node.id;
 
     // Clean any lingering engineering underscore/identifier names on dynamic nodes
     if (/^[A-Za-z0-9_.]*_[A-Za-z0-9_.]*$/.test(String(title).trim())) {
@@ -562,8 +562,8 @@
     }
 
     let formula = isEn
-      ? (cat && cat.formula_en) || node.formula_en || ''
-      : (cat && cat.formula_zh) || node.formula_zh || '';
+      ? node.formula_en || (cat && cat.formula_en) || ''
+      : node.formula_zh || (cat && cat.formula_zh) || '';
 
     if (!formula) {
       const stagePrefix = isEn ? `Stage ${node.id}` : `阶段 ${node.id}`;
@@ -955,10 +955,10 @@
     const greenColor = colorByName('green');
 
     const count = branchNodes.length;
-    const W = isPortrait ? 460 : 980;
+    const W = isPortrait ? 460 : 1020;
     const rootX = W / 2;
-    const rootRuleY = isPortrait ? 82 : 104;
-    const rootAnchorY = isPortrait ? 91 : 113;
+    const rootRuleY = isPortrait ? 84 : 104;
+    const rootAnchorY = isPortrait ? 93 : 113;
 
     // Actor filter matching helper
     function nodeMatchesActor(node) {
@@ -991,51 +991,168 @@
       }
     }
 
-    // Compute branch coordinates
-    const posMap = {};
-    posMap[rootNode.id] = { x: rootX, y: rootAnchorY };
-    const coords = [];
-
-    if (isPortrait) {
-      const startY = 152;
-      const rowStep = 114;
-      for (let i = 0; i < count; i++) {
-        const row = Math.floor(i / 2);
-        const col = i % 2;
-        const isLastAlone = i === count - 1 && count % 2 === 1;
-        const x = isLastAlone ? rootX : col === 0 ? 116 : 344;
-        const y = startY + row * rowStep + (isLastAlone ? 8 : col === 1 ? 16 : 0);
-        coords.push({ x, y, isLastAlone });
+    // Build genuine multi-tier hierarchy down from rootNode via depends_on / edges
+    const primaryIdSet = new Set(primaryNodes.map((n) => n.id));
+    const depsOf = {};
+    const parentsOf = {}; // upper nodes that depend on key
+    for (const n of primaryNodes) {
+      depsOf[n.id] = [];
+      parentsOf[n.id] = [];
+    }
+    for (const n of primaryNodes) {
+      for (const d of n.depends_on || []) {
+        if (primaryIdSet.has(d) && d !== n.id && !depsOf[n.id].includes(d)) {
+          depsOf[n.id].push(d);
+          parentsOf[d].push(n.id);
+        }
       }
-    } else {
-      const layoutPresets = {
-        1: [{ x: 490, y: 310 }],
-        2: [{ x: 290, y: 316 }, { x: 690, y: 292 }],
-        3: [{ x: 196, y: 332 }, { x: 490, y: 368 }, { x: 784, y: 286 }],
-        4: [{ x: 145, y: 350 }, { x: 375, y: 268 }, { x: 605, y: 360 }, { x: 835, y: 264 }],
-        5: [{ x: 114, y: 358 }, { x: 300, y: 264 }, { x: 490, y: 372 }, { x: 680, y: 268 }, { x: 866, y: 348 }],
-        6: [{ x: 98, y: 360 }, { x: 256, y: 278 }, { x: 412, y: 374 }, { x: 566, y: 288 }, { x: 720, y: 364 }, { x: 874, y: 252 }],
-      };
-      if (layoutPresets[count]) {
-        for (const p of layoutPresets[count]) coords.push({ ...p });
-      } else {
-        const marginX = 96;
-        const spanX = W - marginX * 2;
-        for (let i = 0; i < count; i++) {
-          const x = count === 1 ? W / 2 : marginX + (spanX * i) / (count - 1);
-          const y = i % 2 === 0 ? 360 : 272;
-          coords.push({ x, y });
+    }
+    for (const e of graph.edges || []) {
+      if (primaryIdSet.has(e.from) && primaryIdSet.has(e.to) && e.from !== e.to) {
+        if (!depsOf[e.to].includes(e.from)) {
+          depsOf[e.to].push(e.from);
+          parentsOf[e.from].push(e.to);
         }
       }
     }
 
-    const lastNodeY = coords.length ? Math.max(...coords.map((c) => c.y)) : 260;
-    const pinBaseY = isPortrait ? lastNodeY + 98 : 516;
+    // Longest-path tier distance down from rootNode (tier 0 = root, tier 1..maxTier = sub-theorems & lemmas)
+    const tierMap = {};
+    tierMap[rootNode.id] = 0;
+    const maxRelax = primaryNodes.length + 2;
+    for (let iter = 0; iter < maxRelax; iter++) {
+      let changed = false;
+      for (const n of primaryNodes) {
+        const du = tierMap[n.id];
+        if (du === undefined) continue;
+        for (const dep of depsOf[n.id]) {
+          const cand = Math.min(du + 1, primaryNodes.length);
+          if (tierMap[dep] === undefined || tierMap[dep] < cand) {
+            tierMap[dep] = cand;
+            changed = true;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    for (const n of branchNodes) {
+      if (tierMap[n.id] === undefined) tierMap[n.id] = 1;
+    }
+    const maxTier = branchNodes.reduce((mx, n) => Math.max(mx, tierMap[n.id] || 1), 1);
+    const totalDepth = maxTier + 1;
+
+    // Group branch nodes by tier
+    const tierGroups = {};
+    for (let t = 1; t <= maxTier; t++) tierGroups[t] = [];
+    for (const n of branchNodes) {
+      const t = tierMap[n.id] || 1;
+      if (!tierGroups[t]) tierGroups[t] = [];
+      tierGroups[t].push(n);
+    }
+
+    // Compute hierarchical coordinates (barycenter-ordered per tier to minimize crossings)
+    const posMap = {};
+    const nodeMetaMap = {};
+    posMap[rootNode.id] = { x: rootX, y: rootAnchorY };
+
+    // Assign primary parent for each branch node & compute x, y layer by layer
+    const primaryParent = {};
+    const secondaryParents = {};
+    const hasPrimaryChild = new Set();
+
+    let cursorY = isPortrait ? 152 : 184;
+    const tierRowYMap = {};
+    const landscapeTierStep = maxTier >= 4 ? 114 : 128;
+    const portraitRowStep = 104;
+
+    for (let t = 1; t <= maxTier; t++) {
+      const grp = tierGroups[t] || [];
+      if (!grp.length) continue;
+
+      // Sort nodes in tier t by average parent x in shallower tiers
+      const origOrder = new Map(grp.map((n, i) => [n.id, i]));
+      grp.sort((a, b) => {
+        const avgX = (node) => {
+          const ups = (parentsOf[node.id] || []).filter((pid) => (tierMap[pid] ?? 999) < t && posMap[pid]);
+          if (!ups.length) return rootX;
+          return ups.reduce((s, pid) => s + posMap[pid].x, 0) / ups.length;
+        };
+        const da = avgX(a) - avgX(b);
+        if (Math.abs(da) > 1) return da;
+        return (origOrder.get(a.id) || 0) - (origOrder.get(b.id) || 0);
+      });
+
+      tierRowYMap[t] = cursorY;
+
+      if (isPortrait) {
+        const subRows = Math.ceil(grp.length / 2);
+        for (let i = 0; i < grp.length; i++) {
+          const node = grp[i];
+          const sr = Math.floor(i / 2);
+          const col = i % 2;
+          const isLastAlone = i === grp.length - 1 && grp.length % 2 === 1;
+          const nx = isLastAlone ? rootX : col === 0 ? 118 : 342;
+          const ny = cursorY + sr * portraitRowStep;
+          posMap[node.id] = { x: nx, y: ny };
+          nodeMetaMap[node.id] = { tier: t, rowCount: grp.length, isLastAlone };
+        }
+        cursorY += subRows * portraitRowStep + 14;
+      } else {
+        const k = grp.length;
+        let xs = [];
+        if (k === 1) xs = [W / 2];
+        else if (k === 2) xs = [W * 0.275, W * 0.725];
+        else if (k === 3) xs = [W * 0.17, W * 0.5, W * 0.83];
+        else if (k === 4) xs = [132, 378, 642, 888];
+        else {
+          const marginX = 104;
+          const spanX = W - marginX * 2;
+          for (let i = 0; i < k; i++) xs.push(marginX + (spanX * i) / (k - 1));
+        }
+        for (let i = 0; i < k; i++) {
+          const node = grp[i];
+          const nx = xs[i];
+          const ny = cursorY;
+          posMap[node.id] = { x: nx, y: ny };
+          nodeMetaMap[node.id] = { tier: t, rowCount: k, isLastAlone: k === 1 };
+        }
+        cursorY += landscapeTierStep;
+      }
+
+      // Select primary parent (closest shallower tier, closest x) & secondary DAG parents
+      for (const node of grp) {
+        const nx = posMap[node.id].x;
+        const ups = (parentsOf[node.id] || []).filter((pid) => (tierMap[pid] ?? 999) < t && posMap[pid]);
+        if (ups.length) {
+          ups.sort((pa, pb) => {
+            const tierDiff = (tierMap[pb] || 0) - (tierMap[pa] || 0);
+            if (tierDiff !== 0) return tierDiff;
+            return Math.abs(posMap[pa].x - nx) - Math.abs(posMap[pb].x - nx);
+          });
+          primaryParent[node.id] = ups[0];
+          secondaryParents[node.id] = ups.slice(1);
+        } else {
+          primaryParent[node.id] = rootNode.id;
+          secondaryParents[node.id] = [];
+        }
+        hasPrimaryChild.add(primaryParent[node.id]);
+      }
+    }
+
+    const orderedBranchNodes = [];
+    for (let t = 1; t <= maxTier; t++) {
+      for (const n of tierGroups[t] || []) orderedBranchNodes.push(n);
+    }
+
+    const lastNodeY = orderedBranchNodes.length
+      ? Math.max(...orderedBranchNodes.map((n) => posMap[n.id].y))
+      : 260;
+    const pinBaseY = lastNodeY + (isPortrait ? 96 : 108);
     const paItems = priorArt.slice(0, 6);
     const paRows = isPortrait ? Math.ceil(paItems.length / 2) : (hasPriorArt ? 1 : 0);
     const H = isPortrait
-      ? (hasPriorArt ? pinBaseY + 86 + paRows * 46 + 14 : pinBaseY + 54)
-      : (hasPriorArt ? 658 : 610);
+      ? (hasPriorArt ? pinBaseY + 88 + paRows * 46 + 14 : pinBaseY + 56)
+      : (hasPriorArt ? pinBaseY + 138 : pinBaseY + 72);
 
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -1048,19 +1165,35 @@
     const pinsParts = [];
     const nodesParts = [];
 
-    let prevColorName = '';
-    const totalPinSlots = branchNodes.reduce((acc, n, i) => {
-      const pCount = isPortrait ? 2 : (count <= 3 ? 3 : i % 2 === 0 ? 3 : 2);
+    // Subtle left-margin depth markers (L1..L4) positioned cleanly above row without touching text
+    for (let t = 1; t <= maxTier; t++) {
+      const ty = tierRowYMap[t];
+      if (ty === undefined) continue;
+      const lblX = isPortrait ? 8 : 18;
+      const lblY = isPortrait ? ty - 2 : ty + 18;
+      subStemsParts.push(
+        `<text x="${lblX}" y="${lblY.toFixed(1)}" fill="${subInkColor}" font-family="var(--folio-mono)" font-size="9.2" font-weight="600" opacity="0.52">L${t}</text>`
+      );
+    }
+
+    // Only bottom-tier nodes (tier === maxTier) attach golden bottom pins so stems never cut across lower tiers
+    const leafNodes = orderedBranchNodes.filter((n) => (tierMap[n.id] || 1) === maxTier);
+    const leafSet = new Set(leafNodes.map((n) => n.id));
+    const totalPinSlots = leafNodes.reduce((acc) => {
+      const pCount = isPortrait ? 2 : (leafNodes.length <= 2 ? 4 : leafNodes.length <= 3 ? 3 : 2);
       return acc + pCount;
     }, 0);
-    const pinMarginL = isPortrait ? 34 : (count <= 3 ? 115 : 64);
+    const pinMarginL = isPortrait ? 44 : (leafNodes.length <= 2 ? 170 : 100);
     const pinMarginR = pinMarginL;
     const pinStep = totalPinSlots > 1 ? (W - pinMarginL - pinMarginR) / (totalPinSlots - 1) : 0;
     let globalPinIdx = 0;
 
-    branchNodes.forEach((node, idx) => {
-      const { x: nx, y: ny, isLastAlone } = coords[idx];
-      posMap[node.id] = { x: nx, y: ny };
+    let prevColorName = '';
+
+    orderedBranchNodes.forEach((node, idx) => {
+      const { x: nx, y: ny } = posMap[node.id];
+      const meta = nodeMetaMap[node.id] || { tier: 1, rowCount: 3, isLastAlone: false };
+      const { rowCount, isLastAlone } = meta;
 
       const st = stMap[node.id] || node.status || 'open';
       const rj = Number(rejectMap[node.id] ?? node.anticheat_blocks ?? 0);
@@ -1074,53 +1207,87 @@
       const isSelected = selectedId === node.id;
       const dimCls = isDim ? ' folio-dimmed' : '';
 
-      // 1. Cubic Bezier from Root Anchor to Branch Node Anchor
-      const dx = nx - rootX;
-      const dy = ny - rootAnchorY;
-      const cp1 = isPortrait
-        ? { x: rootX + dx * 0.14, y: rootAnchorY + Math.min(82, dy * 0.42) }
-        : { x: rootX + dx * 0.055, y: rootAnchorY + Math.min(96, dy * 0.36) };
-      const cp2 = isPortrait
-        ? { x: nx - dx * 0.08, y: ny - Math.min(64, dy * 0.36) }
-        : { x: nx - dx * 0.035, y: ny - Math.min(116, dy * 0.42) };
+      // 1. Primary Parent → Child Hierarchical Cubic Bezier Branch
+      const pid = primaryParent[node.id] || rootNode.id;
+      const pPos = posMap[pid] || { x: rootX, y: rootAnchorY };
+      const px0 = pPos.x;
+      const py0 = pid === rootNode.id ? rootAnchorY : pPos.y + 66;
+      const dx = nx - px0;
+      const dy = ny - py0;
+      const cp1 = { x: px0 + dx * 0.14, y: py0 + Math.max(18, dy * 0.45) };
+      const cp2 = { x: nx - dx * 0.12, y: ny - Math.max(18, dy * 0.45) };
       const pathId = `folio-path-${track.id}-${node.id}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const dStr = `M ${rootX.toFixed(1)} ${rootAnchorY.toFixed(1)} C ${cp1.x.toFixed(1)} ${cp1.y.toFixed(1)}, ${cp2.x.toFixed(1)} ${cp2.y.toFixed(1)}, ${nx.toFixed(1)} ${ny.toFixed(1)}`;
-      const sw = isSelected || hoverId === node.id ? 2.4 : 1.65;
+      const dStr = `M ${px0.toFixed(1)} ${py0.toFixed(1)} C ${cp1.x.toFixed(1)} ${cp1.y.toFixed(1)}, ${cp2.x.toFixed(1)} ${cp2.y.toFixed(1)}, ${nx.toFixed(1)} ${ny.toFixed(1)}`;
+      const sw = isSelected || hoverId === node.id ? 2.4 : (pid === rootNode.id ? 1.85 : 1.55);
       const so = st === 'blocked' ? 0.72 : 0.92;
 
       branchesParts.push(`<path id="${esc(pathId)}" d="${dStr}" class="folio-branch-path${dimCls}" stroke="${strokeColor}" stroke-width="${sw}" stroke-opacity="${so}"/>`);
 
-      const beadT = isPortrait ? (0.48 + (idx % 2) * 0.08) : (0.44 + (idx % 3) * 0.05);
-      const beadPt = cubicPoint({ x: rootX, y: rootAnchorY }, cp1, cp2, { x: nx, y: ny }, beadT);
-      branchesParts.push(`<circle cx="${beadPt.x.toFixed(1)}" cy="${beadPt.y.toFixed(1)}" r="${isSelected ? 4.2 : 3.1}" fill="${strokeColor}"${isDim ? ' class="folio-dimmed"' : ''}/>`);
+      // Small junction pin beneath non-root parent node
+      if (pid !== rootNode.id) {
+        branchesParts.push(`<circle cx="${px0.toFixed(1)}" cy="${py0.toFixed(1)}" r="2.2" fill="${strokeColor}" opacity="0.65"${isDim ? ' class="folio-dimmed"' : ''}/>`);
+      }
+
+      const beadT = 0.5;
+      const beadPt = cubicPoint({ x: px0, y: py0 }, cp1, cp2, { x: nx, y: ny }, beadT);
+      branchesParts.push(`<circle cx="${beadPt.x.toFixed(1)}" cy="${beadPt.y.toFixed(1)}" r="${isSelected ? 3.8 : 2.6}" fill="${strokeColor}"${isDim ? ' class="folio-dimmed"' : ''}/>`);
 
       if (!reduceMotion && (st === 'verified' || st === 'open') && !isDim) {
-        const beginSec = `${(idx * 0.9 + 0.1).toFixed(1)}s`;
-        const dur = st === 'verified' ? '5.2s' : '6.8s';
+        const beginSec = `${((idx % 6) * 0.8 + 0.1).toFixed(1)}s`;
+        const dur = st === 'verified' ? '4.8s' : '6.2s';
         branchesParts.push(
-          `<circle r="2.4" fill="${strokeColor}" opacity="0.72" visibility="hidden">` +
+          `<circle r="2.2" fill="${strokeColor}" opacity="0.72" visibility="hidden">` +
             `<set attributeName="visibility" to="visible" begin="${beginSec}"/>` +
             `<animateMotion dur="${dur}" repeatCount="indefinite" begin="${beginSec}" keyPoints="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1"><mpath href="#${esc(pathId)}"/></animateMotion>` +
           `</circle>`
         );
       }
 
+      // 1b. Secondary DAG Cross-Dependency Filaments (delicate dashed curves)
+      for (const spid of secondaryParents[node.id] || []) {
+        const spPos = posMap[spid];
+        if (!spPos) continue;
+        const sx0 = spPos.x;
+        const sy0 = spid === rootNode.id ? rootAnchorY : spPos.y + 66;
+        const sdx = nx - sx0;
+        const sdy = ny - sy0;
+        const scp1x = sx0 + sdx * 0.2;
+        const scp1y = sy0 + Math.max(18, sdy * 0.42);
+        const scp2x = nx - sdx * 0.16;
+        const scp2y = ny - Math.max(18, sdy * 0.42);
+        const crossHighlight = focusId && (focusId === node.id || focusId === spid);
+        subStemsParts.push(
+          `<path d="M ${sx0.toFixed(1)} ${sy0.toFixed(1)} C ${scp1x.toFixed(1)} ${scp1y.toFixed(1)}, ${scp2x.toFixed(1)} ${scp2y.toFixed(1)}, ${nx.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="${crossHighlight ? blueColor : strokeColor}" stroke-width="${crossHighlight ? 1.5 : 1.05}" stroke-dasharray="3 4" stroke-opacity="${crossHighlight ? 0.82 : (isDim ? 0.1 : 0.28)}"/>`
+        );
+      }
+
       // 2. Branch Node Typography & Anchor Dot
       const disp = getNodeDisplay(node, track, lang);
-      const maxLabelW = isPortrait ? (isLastAlone ? 260 : 196) : (count >= 5 ? 206 : 230);
+      const maxLabelW = isPortrait
+        ? (isLastAlone ? 260 : 194)
+        : (rowCount <= 2 ? 248 : rowCount === 3 ? 228 : rowCount === 4 ? 204 : 168);
       const titleFontSize = isPortrait
-        ? (lang === 'en' ? (disp.title.length > 22 ? 12.2 : 13.4) : (disp.title.length > 11 ? 13.2 : 14.4))
-        : (lang === 'en' ? (disp.title.length > 26 ? 12.2 : 13.2) : (disp.title.length > 12 ? 13.2 : 14.5));
+        ? (lang === 'en' ? (disp.title.length > 22 ? 11.8 : 13.0) : (disp.title.length > 11 ? 12.6 : 13.8))
+        : (rowCount >= 4
+          ? (lang === 'en' ? 11.8 : 12.8)
+          : (lang === 'en' ? (disp.title.length > 26 ? 12.0 : 13.0) : (disp.title.length > 12 ? 13.0 : 14.0)));
       const labelMain = truncateVisual(disp.title, maxLabelW, titleFontSize);
-      const formulaFontSize = isPortrait ? 11.2 : 11.4;
-      const labelFormula = truncateVisual(disp.formula, maxLabelW + (isPortrait ? 4 : 14), formulaFontSize);
+      const formulaFontSize = isPortrait ? 10.8 : (rowCount >= 4 ? 10.6 : 11.2);
+      const labelFormula = truncateVisual(disp.formula, maxLabelW + (isPortrait ? 4 : 10), formulaFontSize);
 
       const mainW = estimateVisualWidth(labelMain, titleFontSize);
       const formW = estimateVisualWidth(labelFormula, formulaFontSize);
-      const approxWidth = isPortrait
-        ? Math.max(132, Math.min(isLastAlone ? 272 : 204, Math.max(mainW, formW * 0.92) + 18))
-        : Math.max(126, Math.min(228, Math.max(mainW, formW * 0.92) + 20));
-      const lineY = ny + (isPortrait ? 33 : 35);
+      const capW = isPortrait ? (isLastAlone ? 272 : 202) : (rowCount >= 4 ? 210 : 236);
+      const approxWidth = Math.max(122, Math.min(capW, Math.max(mainW, formW * 0.92) + 18));
+      const lineY = ny + (isPortrait ? 31 : 32);
+
+      const isOpenConj = node.open_status === 'open_conjecture';
+      const isUnform = node.open_status === 'unformalized_theorem';
+      const openBadgeTxt = isOpenConj
+        ? (lang === 'en' ? ' · ✦ Open' : ' · ✦ 开放未证')
+        : isUnform
+        ? (lang === 'en' ? ' · Unformalized' : ' · 待形式化')
+        : '';
 
       const ttKey = `n:${node.id}`;
       const nodeValRaw = node.context && (lang === 'en' ? node.context.value_en : node.context.value_zh);
@@ -1129,67 +1296,72 @@
         : '';
       tooltips[ttKey] = {
         head: `${node.id} · ${plainMathText(disp.title)}`,
-        body: `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}${nodeValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${nodeValShort}` : ''}`,
+        body: `${plainMathText(disp.formula)}\n${statusLabel(st, lang)}${openBadgeTxt}${node.owner_login ? ` · @${node.owner_login}` : ''}${rj > 0 ? ` · ${lang === 'en' ? `${rj} anti-cheat blocked` : `${rj} 次防作弊拦截`}` : ''}${nodeValShort ? `\n${lang === 'en' ? 'Why: ' : '价值：'}${nodeValShort}` : ''}`,
       };
 
-      const stPrefix = st === 'verified' ? '✓ ' : '';
-      const ptsTag = node.points ? (lang === 'en' ? ` · ${node.points} pt` : ` · ${node.points} 分`) : '';
+      const stPrefix = st === 'verified' ? '✓ ' : (isOpenConj ? '✦ ' : '');
+      const microStatus = isOpenConj
+        ? (lang === 'en' ? 'Open Conj.' : '开放未证')
+        : statusLabel(st, lang);
+      const ptsTag = node.points && !node.blueprint_decomp ? (lang === 'en' ? ` · ${node.points}pt` : ` · ${node.points}分`) : '';
       const shieldTag = rj > 0 ? (lang === 'en' ? ` · ${rj} Blocked` : ` · 拦截 ${rj}`) : '';
-      const microColor = st === 'verified' ? greenColor : rj > 0 ? crimsonColor : subInkColor;
-      const microWeight = st === 'verified' || rj > 0 ? '700' : '500';
+      const microColor = st === 'verified' ? greenColor : isOpenConj ? crimsonColor : rj > 0 ? crimsonColor : subInkColor;
+      const microWeight = st === 'verified' || isOpenConj || rj > 0 ? '700' : '500';
 
       const focusFill = isSelected ? (dark ? 'rgba(222,176,78,0.09)' : 'rgba(188,143,50,0.09)') : 'none';
-      const haloMarkup = st === 'open'
-        ? `<circle class="folio-frontier-halo" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="8.5" fill="none" stroke="${strokeColor}" stroke-width="1.2"/>`
+      const haloMarkup = (st === 'open' || isOpenConj)
+        ? `<circle class="folio-frontier-halo" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="8" fill="none" stroke="${isOpenConj ? crimsonColor : strokeColor}" stroke-width="1.15"/>`
         : '';
 
       nodesParts.push(
         `<g class="folio-node-group${dimCls}" tabindex="0" role="button" data-folio-id="${esc(node.id)}" data-hover-id="${esc(node.id)}" data-tt-key="${esc(ttKey)}" aria-label="${esc(`${node.id} ${plainMathText(disp.title)} (${statusLabel(st, lang)})`)}">` +
-          `<rect x="${(nx - approxWidth / 2 - 6).toFixed(1)}" y="${(ny - 12).toFixed(1)}" width="${(approxWidth + 12).toFixed(1)}" height="80" rx="6" fill="transparent"/>` +
-          `<rect class="folio-focus-ring" x="${(nx - approxWidth / 2 - 6).toFixed(1)}" y="${(ny - 11).toFixed(1)}" width="${(approxWidth + 12).toFixed(1)}" height="82" rx="5" fill="${focusFill}" stroke="${strokeColor}" stroke-width="${isSelected ? 1.2 : 1}" stroke-dasharray="${isSelected ? 'none' : '3 3'}" opacity="${isSelected ? 0.72 : 0}"/>` +
+          `<rect x="${(nx - approxWidth / 2 - 5).toFixed(1)}" y="${(ny - 10).toFixed(1)}" width="${(approxWidth + 10).toFixed(1)}" height="75" rx="6" fill="${paperFill}" fill-opacity="0.82"/>` +
+          `<rect class="folio-focus-ring" x="${(nx - approxWidth / 2 - 5).toFixed(1)}" y="${(ny - 9).toFixed(1)}" width="${(approxWidth + 10).toFixed(1)}" height="74" rx="5" fill="${focusFill}" stroke="${strokeColor}" stroke-width="${isSelected ? 1.2 : 1}" stroke-dasharray="${isSelected ? 'none' : '3 3'}" opacity="${isSelected ? 0.72 : 0}"/>` +
           haloMarkup +
-          `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${isSelected ? 5.6 : 4.6}" fill="${st === 'blocked' ? paperFill : strokeColor}" stroke="${strokeColor}" stroke-width="${st === 'blocked' ? 2.1 : 1.5}"/>` +
-          `<text x="${nx.toFixed(1)}" y="${(ny + 24).toFixed(1)}" text-anchor="middle" fill="${inkColor}" font-family="var(--folio-serif)" font-size="${titleFontSize.toFixed(1)}" font-weight="700" letter-spacing="${lang === 'en' ? '-0.01em' : '0.015em'}">${svgMathMarkup(labelMain, titleFontSize)}</text>` +
-          `<line x1="${(nx - approxWidth / 2).toFixed(1)}" y1="${lineY.toFixed(1)}" x2="${(nx + approxWidth / 2).toFixed(1)}" y2="${lineY.toFixed(1)}" stroke="${strokeColor}" stroke-width="${isSelected ? 2.2 : 1.5}" stroke-opacity="0.92"/>` +
-          `<text x="${nx.toFixed(1)}" y="${(lineY + 16).toFixed(1)}" text-anchor="middle" fill="${subInkColor}" font-family="var(--folio-math)" font-size="${formulaFontSize.toFixed(1)}" font-weight="500">${svgMathMarkup(labelFormula, formulaFontSize)}</text>` +
-          `<text x="${nx.toFixed(1)}" y="${(lineY + 30.5).toFixed(1)}" text-anchor="middle" fill="${microColor}" font-family="var(--folio-sans)" font-size="10" font-weight="${microWeight}" opacity="0.88">${esc(`${node.id} · ${stPrefix}${statusLabel(st, lang)}${ptsTag}${shieldTag}`)}</text>` +
+          `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${isSelected ? 5.2 : 4.2}" fill="${st === 'blocked' && !isOpenConj ? paperFill : (isOpenConj ? crimsonColor : strokeColor)}" stroke="${isOpenConj ? crimsonColor : strokeColor}" stroke-width="${st === 'blocked' ? 2.0 : 1.4}"/>` +
+          `<text x="${nx.toFixed(1)}" y="${(ny + 22).toFixed(1)}" text-anchor="middle" fill="${inkColor}" font-family="var(--folio-serif)" font-size="${titleFontSize.toFixed(1)}" font-weight="700" letter-spacing="${lang === 'en' ? '-0.01em' : '0.01em'}">${svgMathMarkup(labelMain, titleFontSize)}</text>` +
+          `<line x1="${(nx - approxWidth / 2).toFixed(1)}" y1="${lineY.toFixed(1)}" x2="${(nx + approxWidth / 2).toFixed(1)}" y2="${lineY.toFixed(1)}" stroke="${isOpenConj ? crimsonColor : strokeColor}" stroke-width="${isSelected ? 2.1 : 1.45}" stroke-opacity="0.92"/>` +
+          `<text x="${nx.toFixed(1)}" y="${(lineY + 15).toFixed(1)}" text-anchor="middle" fill="${subInkColor}" font-family="var(--folio-math)" font-size="${formulaFontSize.toFixed(1)}" font-weight="500">${svgMathMarkup(labelFormula, formulaFontSize)}</text>` +
+          `<text x="${nx.toFixed(1)}" y="${(lineY + 28.5).toFixed(1)}" text-anchor="middle" fill="${microColor}" font-family="var(--folio-sans)" font-size="9.6" font-weight="${microWeight}" opacity="0.9">${esc(`${node.id} · ${stPrefix}${microStatus}${ptsTag}${shieldTag}`)}</text>` +
         `</g>`
       );
 
-      // 3. Secondary Stems & Golden Pins
-      const pinCount = isPortrait ? 2 : (count <= 3 ? 3 : idx % 2 === 0 ? 3 : 2);
-      const pinItems = buildPinItems(node, track, pinCount, lang);
-      const stemStartY = lineY + 36;
+      // 3. Secondary Stems & Golden Pins (attached only to bottom-tier nodes so stems stay crisp)
+      if (leafSet.has(node.id)) {
+        const pinCount = isPortrait ? 2 : (leafNodes.length <= 2 ? 4 : leafNodes.length <= 3 ? 3 : 2);
+        const pinItems = buildPinItems(node, track, pinCount, lang);
+        const stemStartY = lineY + 34;
 
-      for (let k = 0; k < pinCount; k++) {
-        const px = pinMarginL + globalPinIdx * pinStep;
-        globalPinIdx += 1;
+        for (let k = 0; k < pinCount; k++) {
+          const px = totalPinSlots > 1 ? pinMarginL + globalPinIdx * pinStep : W / 2;
+          globalPinIdx += 1;
 
-        const sdx = px - nx;
-        const sdy = pinBaseY - stemStartY;
-        const scp1x = nx + sdx * 0.25;
-        const scp1y = stemStartY + sdy * 0.45;
-        const scp2x = px - sdx * 0.1;
-        const scp2y = pinBaseY - sdy * 0.28;
+          const sdx = px - nx;
+          const sdy = pinBaseY - stemStartY;
+          const scp1x = nx + sdx * 0.25;
+          const scp1y = stemStartY + sdy * 0.45;
+          const scp2x = px - sdx * 0.1;
+          const scp2y = pinBaseY - sdy * 0.28;
 
-        subStemsParts.push(
-          `<path d="M ${nx.toFixed(1)} ${stemStartY.toFixed(1)} C ${scp1x.toFixed(1)} ${scp1y.toFixed(1)}, ${scp2x.toFixed(1)} ${scp2y.toFixed(1)}, ${px.toFixed(1)} ${(pinBaseY - 2).toFixed(1)}" class="folio-sub-stem${dimCls}"/>`
-        );
+          subStemsParts.push(
+            `<path d="M ${nx.toFixed(1)} ${stemStartY.toFixed(1)} C ${scp1x.toFixed(1)} ${scp1y.toFixed(1)}, ${scp2x.toFixed(1)} ${scp2y.toFixed(1)}, ${px.toFixed(1)} ${(pinBaseY - 2).toFixed(1)}" class="folio-sub-stem${dimCls}"/>`
+          );
 
-        const pItem = pinItems[k];
-        const pColor = pItem.kind === 'reject' ? crimsonColor : pinColor;
-        const pTtKey = `p:${node.id}:${k}`;
-        tooltips[pTtKey] = {
-          head: `${node.id} ▸ ${pItem.title}`,
-          body: pItem.detail || node.file || '',
-        };
-        pinsParts.push(
-          `<g class="folio-pin-group${dimCls}" data-folio-id="${esc(node.id)}" data-tt-key="${esc(pTtKey)}">` +
-            `<rect x="${(px - 10).toFixed(1)}" y="${(pinBaseY - 10).toFixed(1)}" width="20" height="28" fill="transparent"/>` +
-            `<circle cx="${px.toFixed(1)}" cy="${pinBaseY.toFixed(1)}" r="2.7" fill="${pColor}"/>` +
-            `<line x1="${px.toFixed(1)}" y1="${(pinBaseY + 2).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(pinBaseY + 12).toFixed(1)}" stroke="${pColor}" stroke-width="1.45" stroke-linecap="round"/>` +
-          `</g>`
-        );
+          const pItem = pinItems[k];
+          const pColor = pItem.kind === 'reject' ? crimsonColor : pinColor;
+          const pTtKey = `p:${node.id}:${k}`;
+          tooltips[pTtKey] = {
+            head: `${node.id} ▸ ${pItem.title}`,
+            body: pItem.detail || node.file || '',
+          };
+          pinsParts.push(
+            `<g class="folio-pin-group${dimCls}" data-folio-id="${esc(node.id)}" data-tt-key="${esc(pTtKey)}">` +
+              `<rect x="${(px - 10).toFixed(1)}" y="${(pinBaseY - 10).toFixed(1)}" width="20" height="28" fill="transparent"/>` +
+              `<circle cx="${px.toFixed(1)}" cy="${pinBaseY.toFixed(1)}" r="2.7" fill="${pColor}"/>` +
+              `<line x1="${px.toFixed(1)}" y1="${(pinBaseY + 2).toFixed(1)}" x2="${px.toFixed(1)}" y2="${(pinBaseY + 12).toFixed(1)}" stroke="${pColor}" stroke-width="1.45" stroke-linecap="round"/>` +
+            `</g>`
+          );
+        }
       }
     });
 
@@ -1212,23 +1384,27 @@
     const rootStatus = stMap[rootNode.id] || rootNode.status || 'blocked';
     const rootDisp = getNodeDisplay(rootNode, track, lang);
     const rootTitleStr = rootDisp.title;
+    const rootOpenTag =
+      rootNode.open_status === 'open_conjecture'
+        ? (lang === 'en' ? '✦ Open Conjecture' : '✦ 未证开放猜想')
+        : (lang === 'en' ? '✦ Unformalized Core' : '✦ 待形式化核心定理');
     const rootSubStr =
       lang === 'en'
-        ? `${rootDisp.formula} · ${branchNodes.length} Core Lemmas`
-        : `${rootDisp.formula} · ${branchNodes.length} 条核心引理闭环`;
+        ? `${rootOpenTag} · Depth ${totalDepth} · ${branchNodes.length} Sub-Lemmas · ${rootDisp.formula}`
+        : `${rootOpenTag} · 深度 ${totalDepth} 层 · ${branchNodes.length} 条子引理 · ${rootDisp.formula}`;
     const rootFontSize = isPortrait
-      ? (lang === 'en' ? (rootTitleStr.length > 28 ? 16.5 : 18.5) : (rootTitleStr.length > 14 ? 18 : 20.5))
-      : (lang === 'en' ? (rootTitleStr.length > 32 ? 21.5 : 24) : (rootTitleStr.length > 16 ? 23 : 26));
-    const rootSubFontSize = isPortrait ? 11.8 : 14.5;
-    const rootTitleShown = isPortrait ? truncateVisual(rootTitleStr, 412, rootFontSize) : rootTitleStr;
-    const rootSubShown = truncateVisual(rootSubStr, isPortrait ? 416 : 680, rootSubFontSize);
+      ? (lang === 'en' ? (rootTitleStr.length > 28 ? 15.8 : 18.0) : (rootTitleStr.length > 16 ? 16.5 : 19.8))
+      : (lang === 'en' ? (rootTitleStr.length > 36 ? 20.5 : 23.5) : (rootTitleStr.length > 18 ? 21.5 : 25.0));
+    const rootSubFontSize = isPortrait ? 11.4 : 13.8;
+    const rootTitleShown = isPortrait ? truncateVisual(rootTitleStr, 416, rootFontSize) : truncateVisual(rootTitleStr, 780, rootFontSize);
+    const rootSubShown = truncateVisual(rootSubStr, isPortrait ? 416 : 820, rootSubFontSize);
     const rootTextW = Math.max(
       estimateVisualWidth(rootTitleShown, rootFontSize),
       estimateVisualWidth(rootSubShown, rootSubFontSize) * 0.72
     );
     const rootRuleW = isPortrait
       ? Math.max(240, Math.min(416, rootTextW + 34))
-      : Math.max(320, Math.min(580, rootTextW + 64));
+      : Math.max(340, Math.min(680, rootTextW + 64));
     const rootSelected = selectedId === rootNode.id;
 
     const rootValRaw = rootNode.context && (lang === 'en' ? rootNode.context.value_en : rootNode.context.value_zh);
@@ -1250,31 +1426,33 @@
       `</g>`;
 
     // 6. Footnote Caption
+    const openConjCount = primaryNodes.filter((n) => n.open_status === 'open_conjecture').length;
+    const unformCount = primaryNodes.filter((n) => n.open_status === 'unformalized_theorem').length;
     let captionText;
     if (metrics.isBlueprint) {
       captionText = lang === 'en'
-        ? `Modern Crypto Lean 4 Blueprint · ${metrics.fileCount} Core Modules`
-        : `现代密码学 Lean 4 形式化蓝图 · ${metrics.fileCount} 个核心定理模块与社区基准联动`;
+        ? `Depth ${totalDepth} Theorem Tree · ${primaryNodes.length} Nodes (${openConjCount} Open Conjectures, ${unformCount} Unformalized) · Lean 4 Blueprint`
+        : `深度 ${totalDepth} 层定理依赖树 · ${primaryNodes.length} 个节点（含 ${openConjCount} 项开放未证猜想 · ${unformCount} 项待形式化核心定理）`;
     } else if (metrics.isLean) {
       captionText = lang === 'en'
-        ? `Underlying Spec & Proof Modules · ${metrics.fileCount} Lean Files (${metrics.verifiedCount}/${metrics.totalNodes} Verified)`
-        : `底层冻结规约与辅助模块 · ${metrics.fileCount} 个 Lean 文件环环相扣（已验真 ${metrics.verifiedCount}/${metrics.totalNodes}）`;
+        ? `Depth ${totalDepth} Proof Tree · ${primaryNodes.length} Nodes (${metrics.verifiedCount} Verified · ${openConjCount} Open Conjectures · ${unformCount} Unformalized)`
+        : `深度 ${totalDepth} 层形式化定理树 · ${primaryNodes.length} 个节点（已验真 ${metrics.verifiedCount} · 开放未证 ${openConjCount} · 待形式化 ${unformCount}）`;
     } else {
       captionText = lang === 'en'
-        ? `Exact Algebraic Verifier · ${metrics.fileCount} Spec & Witness Tiers`
-        : `底层精确代数校验模块 · ${metrics.fileCount} 项规约与互斥见证环环相扣`;
+        ? `Depth ${totalDepth} Exact Algebraic Tree · ${primaryNodes.length} Nodes (${openConjCount} Open Frontier Problems)`
+        : `深度 ${totalDepth} 层精确代数证明树 · ${primaryNodes.length} 个节点（含 ${openConjCount} 项前沿开放问题）`;
     }
-    const capFontSize = isPortrait ? 11.8 : 15;
+    const capFontSize = isPortrait ? 11.2 : 14.2;
     const capShown = isPortrait ? truncateVisual(captionText, 424, capFontSize) : captionText;
-    const capY = isPortrait ? pinBaseY + 38 : 562;
+    const capY = pinBaseY + (isPortrait ? 38 : 42);
     const footerCaptionMarkup = `<text x="${rootX.toFixed(1)}" y="${capY}" text-anchor="middle" fill="${dark ? '#b8ae9b' : '#584e3f'}" font-family="var(--folio-serif)" font-size="${capFontSize}" font-weight="500" letter-spacing="0.03em">${esc(capShown)}</text>`;
 
     // 7. Community Prior Art Band
     let priorArtMarkup = '';
     if (hasPriorArt) {
-      const ruleY = isPortrait ? pinBaseY + 54 : 582;
+      const ruleY = pinBaseY + (isPortrait ? 54 : 60);
       const padX = isPortrait ? 16 : 48;
-      const labelY = isPortrait ? ruleY + 17 : 601;
+      const labelY = ruleY + (isPortrait ? 17 : 18);
       const bandText = isPortrait
         ? (lang === 'en' ? `COMMUNITY PRIOR ART (${priorArt.length}) · EXTERNAL REF` : `社区已有可复用分支 (${priorArt.length}) · 外部参考`)
         : (lang === 'en'
@@ -1294,7 +1472,7 @@
         ? Math.floor((availW - gapX) / 2)
         : Math.min(220, Math.floor((availW - gapX * (maxPerRow - 1)) / maxPerRow));
       const pillH = isPortrait ? 38 : 34;
-      const baseStartY = isPortrait ? labelY + 10 : 611;
+      const baseStartY = labelY + 10;
 
       paItems.forEach((pa, idx) => {
         const row = isPortrait ? Math.floor(idx / 2) : 0;
@@ -1798,7 +1976,13 @@
           .join('')
       : `<div class="folio-side-hint">${lang === 'en' ? 'No verification trace recorded yet.' : '当前节点尚无 PR 或 Agent 验真记录。'}</div>`;
 
-    const nodeContextHtml = renderContextCardHtml(selectedNode.context || track.context, lang, 'folio-node');
+      const nodeContextHtml = renderContextCardHtml(selectedNode.context || track.context, lang, 'folio-node');
+      const openPillHtml =
+        selectedNode.open_status === 'open_conjecture'
+          ? `<span class="folio-badge reject">${lang === 'en' ? '✦ Open Unproved Proposition' : '✦ 尚未被证明的开放命题'}</span>`
+          : selectedNode.open_status === 'unformalized_theorem'
+          ? `<span class="folio-badge open">${lang === 'en' ? 'Unformalized Core Theorem' : '未完成 Lean 4 形式化核心定理'}</span>`
+          : '';
 
     container.innerHTML = `
       <div class="folio-ribbon inspector-mode">
@@ -1809,7 +1993,8 @@
       <div class="folio-insp-formula">${formatMathHtml(selDisp.formula)}</div>
       <div>
         <span class="folio-badge ${esc(st)}">${esc(statusLabel(st, lang))}</span>
-        ${selectedNode.points ? `<span class="folio-badge claimed">${selectedNode.points} ${lang === 'en' ? 'pt' : '分'}</span>` : ''}
+        ${openPillHtml}
+        ${selectedNode.points && !selectedNode.blueprint_decomp ? `<span class="folio-badge claimed">${selectedNode.points} ${lang === 'en' ? 'pt' : '分'}</span>` : ''}
         ${rj > 0 ? `<span class="folio-badge reject">${lang === 'en' ? `${rj} Blocked` : `拦截 ${rj}`}</span>` : ''}
       </div>
 

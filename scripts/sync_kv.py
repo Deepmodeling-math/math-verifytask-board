@@ -21,11 +21,22 @@ from knowledge_base import (
     CRYPTO_EXTRA_TRACKS,
     CRYPTO_NODE_HUMAN_LABELS,
     CRYPTO_PRIOR_ART,
-    NODE_CONTEXT,
+    NODE_CONTEXT as _BASE_NODE_CONTEXT,
     SCIENCEPEDIA_HUB_EN,
     SCIENCEPEDIA_HUB_ZH,
-    TRACK_CONTEXT,
+    TRACK_CONTEXT as _BASE_TRACK_CONTEXT,
 )
+from tree_enrichment import (
+    DEEP_TREE_AUGMENTS,
+    ENRICHED_NODE_CONTEXT,
+    ENRICHED_NODE_LABELS,
+    NODE_OPEN_STATUS,
+    TRACK_CONTEXT_OVERRIDES,
+    TRACK_META_OVERRIDES,
+)
+
+NODE_CONTEXT = {**_BASE_NODE_CONTEXT, **ENRICHED_NODE_CONTEXT}
+TRACK_CONTEXT = {**_BASE_TRACK_CONTEXT, **TRACK_CONTEXT_OVERRIDES}
 
 ENV_PATH = Path(os.environ.get("MATH_ARENA_ENV_FILE", ".env"))
 CF_INFRA_PATH = Path(os.environ["CF_INFRA_PATH"]) if os.environ.get("CF_INFRA_PATH") else None
@@ -700,7 +711,43 @@ NODE_HUMAN_LABELS: dict[tuple[str, str], dict[str, str]] = {
         "formula_en": "Non-Classical Walsh Spectrum i ∈ {1, …, 12} (Weight 0.45)",
     },
     **CRYPTO_NODE_HUMAN_LABELS,
+    **ENRICHED_NODE_LABELS,
 }
+
+
+def apply_deep_tree_augment(track_id: str, roadmap: dict[str, Any]) -> dict[str, Any]:
+    """Return an enriched copy of roadmap with 5-tier sub-lemma decomposition and
+    concrete open/unformalized theorem roots while preserving all live repo milestones."""
+    aug = DEEP_TREE_AUGMENTS.get(track_id)
+    if not aug:
+        return roadmap
+    orig_ms = roadmap.get("milestones") or []
+    merged: list[dict[str, Any]] = [dict(m) for m in orig_ms]
+    existing_ids = {str(m.get("id")) for m in merged if "id" in m}
+    for em in aug.get("extra_milestones") or []:
+        eid = str(em.get("id"))
+        if eid not in existing_ids:
+            merged.append(dict(em))
+            existing_ids.add(eid)
+
+    dep_overrides = aug.get("dep_overrides") or {}
+    main_override = aug.get("main_override")
+    status_by_id = {str(m.get("id")): str(m.get("status", "OPEN")).upper() for m in merged}
+    for m in merged:
+        mid = str(m.get("id"))
+        if mid in dep_overrides:
+            new_deps = [d for d in dep_overrides[mid] if d in existing_ids]
+            if status_by_id.get(mid) == "DONE":
+                new_deps = [d for d in new_deps if status_by_id.get(d) == "DONE"]
+            m["depends_on"] = new_deps
+        if main_override:
+            m["is_main"] = (mid == main_override)
+            if mid != main_override and m.get("dominates_all"):
+                m["dominates_all"] = False
+
+    out = dict(roadmap)
+    out["milestones"] = merged
+    return out
 
 
 def load_env(path: Path) -> dict[str, str]:
@@ -1047,12 +1094,15 @@ def build_track_graph(
         ]
         target_prop_str = " ∧ ".join(target_props) if target_props else ", ".join(m.get("declarations") or [])
 
-        is_main = (
-            any("MainTheorem" in str(tp) for tp in target_props)
-            or bool(m.get("dominates_all"))
-            or bool(m.get("is_main"))
-            or (mid.upper() == "M5" and len(depended_by.get(mid, set())) == 0)
-        )
+        if any(m.get("is_main") for m in milestones):
+            is_main = bool(m.get("is_main"))
+        else:
+            is_main = (
+                any("MainTheorem" in str(tp) for tp in target_props)
+                or bool(m.get("dominates_all"))
+                or bool(m.get("is_main"))
+                or (mid.upper() == "M5" and len(depended_by.get(mid, set())) == 0)
+            )
         kind = "main_theorem" if is_main else "milestone"
         st = status_map[mid]
 
@@ -1247,9 +1297,12 @@ def build_track_graph(
 
         human_meta = NODE_HUMAN_LABELS.get((str(meta.get("id", "")), mid), {})
         node_ctx = NODE_CONTEXT.get((str(meta.get("id", "")), mid))
+        open_st = "verified" if st == "verified" else NODE_OPEN_STATUS.get((str(meta.get("id", "")), mid), "milestone")
         nodes.append({
             "id": mid,
             "kind": kind,
+            "open_status": open_st,
+            "blueprint_decomp": bool(m.get("blueprint_decomp", False)),
             "title": human_meta.get("title_en") or m.get("title") or mid,
             "title_zh": human_meta.get("title_zh") or m.get("title_zh") or m.get("title") or mid,
             "title_en": human_meta.get("title_en") or m.get("title_en") or m.get("title") or mid,
@@ -1454,6 +1507,30 @@ def build_track_graph(
         ev["seq"] = idx
         events.append(ev)
 
+    primary_ids = {n["id"] for n in nodes if n["kind"] != "reduction_gate"}
+    preds_map: dict[str, list[str]] = {nid: [] for nid in primary_ids}
+    for e in edges:
+        if e.get("from") in primary_ids and e.get("to") in primary_ids:
+            preds_map[e["to"]].append(e["from"])
+    depth_memo: dict[str, int] = {}
+
+    def _node_depth(nid: str, visiting: set[str]) -> int:
+        if nid in depth_memo:
+            return depth_memo[nid]
+        if nid in visiting:
+            return 1
+        visiting.add(nid)
+        ps = preds_map.get(nid) or []
+        d = 1 if not ps else 1 + max(_node_depth(p, visiting) for p in ps)
+        visiting.remove(nid)
+        depth_memo[nid] = d
+        return d
+
+    max_depth = max((_node_depth(nid, set()) for nid in primary_ids), default=0)
+    for n in nodes:
+        if n["id"] in depth_memo:
+            n["dag_depth"] = depth_memo[n["id"]]
+
     return {
         "schema_version": "math-arena-graph-v1",
         "nodes": nodes,
@@ -1461,6 +1538,9 @@ def build_track_graph(
         "events": events,
         "stats": {
             "total_nodes": sum(1 for n in nodes if n["kind"] != "reduction_gate"),
+            "max_depth": max_depth,
+            "open_conjectures": sum(1 for n in nodes if n.get("open_status") == "open_conjecture"),
+            "unformalized_theorems": sum(1 for n in nodes if n.get("open_status") == "unformalized_theorem"),
             "verified": sum(1 for n in nodes if n["kind"] != "reduction_gate" and n["status"] == "verified"),
             "claimed": sum(1 for n in nodes if n["kind"] != "reduction_gate" and n["status"] == "claimed"),
             "open_frontier": sum(1 for n in nodes if n["kind"] != "reduction_gate" and n["status"] == "open"),
@@ -1882,9 +1962,18 @@ def collect_arena_snapshot() -> dict[str, Any]:
             all_playground_submissions.append(pg_item)
             all_submissions.append(pg_item)
 
-        graph = build_track_graph(meta, roadmap, repo_prs_summary, commits, actors_registry)
+        graph_roadmap = apply_deep_tree_augment(repo, roadmap)
+        eff_meta = {**meta, **TRACK_META_OVERRIDES.get(repo, {})}
+        graph = build_track_graph(eff_meta, graph_roadmap, repo_prs_summary, commits, actors_registry)
         head_commit = commits[0] if commits else None
-        meta_out = {k: v for k, v in meta.items() if k != "static_roadmap"}
+        meta_out = {k: v for k, v in eff_meta.items() if k != "static_roadmap"}
+        if eff_meta.get("tier") == "blueprint":
+            bp_ms = graph_roadmap.get("milestones") or milestones
+            m_count_total = len(bp_ms)
+            m_count_open = max(0, m_count_total - m_done - m_claimed)
+        else:
+            m_count_total = len(milestones)
+            m_count_open = m_open
         tracks.append({
             **meta_out,
             "context": TRACK_CONTEXT.get(repo),
@@ -1893,12 +1982,12 @@ def collect_arena_snapshot() -> dict[str, Any]:
             "private": bool(repo_info.get("private", True)) if has_repo else False,
             "lean_toolchain": roadmap.get("lean_toolchain") or ("leanprover/lean4:v4.34.1" if has_repo else "Python 3.12 · Exact Verifier"),
             "spec_files": roadmap.get("spec_files") or [],
-            "milestones": milestones,
+            "milestones": graph_roadmap.get("milestones") or milestones,
             "milestone_counts": {
-                "total": len(milestones),
+                "total": m_count_total,
                 "done": m_done,
                 "claimed": m_claimed,
-                "open": m_open,
+                "open": m_count_open,
             },
             "playground": {
                 "total_attempts": len(pg_norm),
