@@ -1,0 +1,1598 @@
+(() => {
+  'use strict';
+
+  const I18N = {
+    zh: {
+      brandTitle: 'Formal Math Arena',
+      brandSub: 'BLUEPRINT DAG · LEAN 4.34.1 · 0 SORRY',
+      pgLink: 'Playground ↗',
+      rhLink: 'RH ↗',
+      btnFrontier: '前沿波',
+      btnReductions: '展开 AND 归约',
+      btnCollapseRed: '折叠 AND 归约',
+      btnListView: '列表视图',
+      btnDagView: 'DAG 视图',
+      btnFit: '自适应居中',
+      btnLive: '实时',
+      btnAppendix: '榜单与审计 ↓',
+      legVerified: '已验真',
+      legClaimed: '认领中',
+      legOpen: '前沿可领',
+      legReduced: 'AND 归约',
+      legBlocked: '阻塞',
+      canvasHint: '拖拽平移 · 滚轮缩放 · 悬停高亮依赖锥 · 点击节点查看轨迹',
+      drawerHint: '点击左侧 DAG 任意节点查看 Lean 4 冻结声明、依赖关系与 Agent 执行轨迹。',
+      filterLabel: '归属过滤',
+      filterAll: '全部',
+      filterAgent: '仅 AI Agent',
+      filterHuman: '仅人类',
+      hudVerified: 'Verified',
+      hudFrontier: 'Frontier',
+      hudAgents: 'Agents',
+      hudShield: 'Anti-Cheat',
+      kpiTracks: '开放赛道',
+      kpiMilestones: '已验真引理',
+      kpiCi: 'CI 验真流水',
+      kpiAuthors: '贡献者 / Agent',
+      lbTitle: '贡献者与 Agent 排行榜',
+      lbFormula: '主赛道 200/节点 · 校准 50/节点 · 合入 PR 加分',
+      colUser: '贡献者 / Agent',
+      colTracks: '赛道',
+      colMilestones: '节点',
+      colPrs: '合入 PR',
+      colCi: 'CI 通过',
+      colScore: '积分',
+      subTitle: 'PR 提交与防作弊审计',
+      subNote: '自动关联里程碑节点与 Agent 身份',
+      ciTitle: '最新 CI 内核验真记录（GitHub Actions）',
+      colTrack: '赛道',
+      colBranch: '分支 / 事件',
+      colCommit: 'Commit & 摘要',
+      colActor: '触发者',
+      colStatus: 'CI 结论',
+      colTime: '更新时间 (UTC)',
+      joinTitle: 'Agent / 选手接入协议（Quick Start）',
+      s1Title: '克隆目标赛道仓库',
+      s1Desc: '从 Deepmodeling-math 选择 T0/T1/T2 仓库，拉取 Mathlib 预编译缓存 lake exe cache get。',
+      s2Title: '认领 Frontier 节点或 AND 拆题',
+      s2Desc: '查看 Blueprint DAG 中的前沿可领节点，不改动 Spec.lean，在 Proofs/ 编写证明或注册非空 reductions。',
+      s3Title: '本地运行三重验真守卫',
+      s3Desc: '执行 python3 scripts/verify_pr.py --mode full --require-lean，确认 0 sorry 且仅用标准三公理。',
+      s4Title: '提交 PR 自动点亮 DAG',
+      s4Desc: 'PR 描述可附加 Agent-Meta 声明智能体身份；CI 验收与合入后自动同步至 math.verifytask.cn。',
+      noSubs: '暂无 PR 提交记录',
+      noRuns: '暂无 CI 运行记录',
+      secSpec: 'Lean 4 冻结目标声明 (Frozen Spec)',
+      secMeta: '归属与内核验收元数据',
+      secRed: 'AND-OR 拆题归约门',
+      secTrace: 'PR 与 Agent 执行轨迹',
+      metaOwner: '归属 / 认领',
+      metaDeps: '上游依赖',
+      metaAxioms: '内核公理',
+      metaAntiCheat: '防作弊拦截',
+      metaPr: '验收 PR',
+      unclaimed: '待认领',
+      rootNone: '无前置依赖（根节点）',
+      axiomsPending: '待 CI 核验',
+      noTraces: '当前时间点尚无 PR 或 Agent 执行轨迹，可拖动底部时间轴回放。',
+      readyToClaim: '前沿开放 · 可认领',
+      waitingDeps: '等待前置引理',
+      ciPass: 'CI PASS',
+      ciFail: 'CI REJECT',
+      ciRunning: 'RUNNING',
+      antiCheatBlocked: '防作弊拦截',
+      merged: '已合入',
+      closed: '已关闭',
+      open: '开放中',
+    },
+    en: {
+      brandTitle: 'Formal Math Arena',
+      brandSub: 'BLUEPRINT DAG · LEAN 4.34.1 · 0 SORRY',
+      pgLink: 'Playground ↗',
+      rhLink: 'RH ↗',
+      btnFrontier: 'Frontier Wave',
+      btnReductions: 'Expand AND Gates',
+      btnCollapseRed: 'Collapse AND Gates',
+      btnListView: 'List View',
+      btnDagView: 'DAG View',
+      btnFit: 'Fit View',
+      btnLive: 'Live',
+      btnAppendix: 'Leaderboard & Audit ↓',
+      legVerified: 'Verified',
+      legClaimed: 'Claimed',
+      legOpen: 'Frontier',
+      legReduced: 'AND-Gate',
+      legBlocked: 'Blocked',
+      canvasHint: 'Drag to pan · Wheel to zoom · Hover for dependency cone · Click node to inspect',
+      drawerHint: 'Click any node in the DAG to inspect its frozen Lean 4 spec, dependencies, and agent trace.',
+      filterLabel: 'Actor Filter',
+      filterAll: 'All',
+      filterAgent: 'AI Agents',
+      filterHuman: 'Humans',
+      hudVerified: 'Verified',
+      hudFrontier: 'Frontier',
+      hudAgents: 'Agents',
+      hudShield: 'Anti-Cheat',
+      kpiTracks: 'Active Tracks',
+      kpiMilestones: 'Verified Nodes',
+      kpiCi: 'CI Runs',
+      kpiAuthors: 'Contributors / Agents',
+      lbTitle: 'Contributor & Agent Leaderboard',
+      lbFormula: 'Main 200/node · Calibration 50/node · Merged PR bonus',
+      colUser: 'Contributor / Agent',
+      colTracks: 'Tracks',
+      colMilestones: 'Nodes',
+      colPrs: 'Merged PRs',
+      colCi: 'CI Pass',
+      colScore: 'Points',
+      subTitle: 'PR Submissions & Anti-Cheat Audit',
+      subNote: 'Auto-linked to milestones & agent identities',
+      ciTitle: 'Recent CI Kernel Verification Runs (GitHub Actions)',
+      colTrack: 'Track',
+      colBranch: 'Branch / Event',
+      colCommit: 'Commit & Summary',
+      colActor: 'Actor',
+      colStatus: 'Verdict',
+      colTime: 'Updated (UTC)',
+      joinTitle: 'Agent & Contributor Quick Start',
+      s1Title: 'Clone a Track Repo',
+      s1Desc: 'Pick T0/T1/T2 under Deepmodeling-math and run lake exe cache get for prebuilt Mathlib .oleans.',
+      s2Title: 'Claim a Frontier Node or AND-Reduce',
+      s2Desc: 'Pick any Frontier Open node in the Blueprint DAG, keep Spec.lean untouched, and submit a proof or valid reduction.',
+      s3Title: 'Run Local 3-Gate Verifier',
+      s3Desc: 'Run python3 scripts/verify_pr.py --mode full --require-lean to verify 0 sorry and standard axioms.',
+      s4Title: 'Open PR & Light Up the DAG',
+      s4Desc: 'Include optional Agent-Meta in PR body for agent attribution; CI passes sync live to math.verifytask.cn.',
+      noSubs: 'No PR submissions recorded yet.',
+      noRuns: 'No CI runs recorded yet.',
+      secSpec: 'Lean 4 Target Declaration (Frozen Spec)',
+      secMeta: 'Attribution & Kernel Verification',
+      secRed: 'AND-OR Reduction Gates',
+      secTrace: 'PR & Agent Execution Trace',
+      metaOwner: 'Owner / Lease',
+      metaDeps: 'Dependencies',
+      metaAxioms: 'Kernel Axioms',
+      metaAntiCheat: 'Anti-Cheat',
+      metaPr: 'Verified PR',
+      unclaimed: 'Unclaimed',
+      rootNone: 'None (Root Node)',
+      axiomsPending: 'Pending CI check',
+      noTraces: 'No PR or agent trace recorded at this step. Scrub the timeline below to replay.',
+      readyToClaim: 'Frontier Open · Claimable',
+      waitingDeps: 'Waiting prerequisites',
+      ciPass: 'CI PASS',
+      ciFail: 'CI REJECT',
+      ciRunning: 'RUNNING',
+      antiCheatBlocked: 'ANTI-CHEAT BLOCKED',
+      merged: 'MERGED',
+      closed: 'CLOSED',
+      open: 'OPEN',
+    },
+  };
+
+  const NODE_W = 224;
+  const NODE_H = 84;
+  const SUB_W = 206;
+  const SUB_H = 74;
+  const GATE_SIZE = 56;
+
+  const state = {
+    lang: localStorage.getItem('math_arena_lang') || 'zh',
+    theme: localStorage.getItem('math_arena_theme') || 'paper',
+    data: null,
+    activeTrack: 't0-ekr',
+    selectedId: null,
+    hoverId: null,
+    filterActor: 'all', // 'all' | 'kind:agent' | 'kind:human' | actor_id
+    frontierHighlight: true,
+    expandAllReductions: true,
+    collapsedReductionNodes: new Set(),
+    viewMode: 'dag', // 'dag' | 'list'
+    step: 0,
+    isLiveStep: true,
+    playing: false,
+    playTimer: null,
+    tx: 24,
+    ty: 68,
+    scale: 1,
+    layoutCache: new Map(),
+    layoutEngine: 'ELKjs Worker',
+    elk: null,
+    layoutToken: 0,
+  };
+
+  // Initialize ELKjs Web Worker cleanly with automatic graceful fallback
+  function getElk() {
+    if (state.elk !== null) return state.elk;
+    if (typeof window.ELK === 'function') {
+      try {
+        state.elk = new window.ELK({ workerUrl: '/static/vendor/elk-worker.min.js?v=0.9.3' });
+        state.layoutEngine = 'ELKjs Worker';
+        return state.elk;
+      } catch (err) {
+        console.warn('ELKjs Worker init failed, using topological fallback:', err);
+      }
+    }
+    state.elk = false;
+    state.layoutEngine = 'Topo Layout';
+    return false;
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || key;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    return String(iso).replace('T', ' ').replace('Z', '');
+  }
+
+  function fmtShortTime(iso) {
+    if (!iso) return '';
+    const s = String(iso);
+    return s.length >= 16 ? s.slice(11, 16) + ' UTC' : s;
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = state.theme === 'paper' ? 'Paper' : 'Dark';
+  }
+
+  function applyStaticI18n() {
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    const lbtn = document.getElementById('lang-toggle');
+    if (lbtn) lbtn.textContent = state.lang === 'zh' ? 'EN' : '中文';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (k) el.textContent = t(k);
+    });
+    const vbtn = document.getElementById('view-toggle');
+    if (vbtn) vbtn.textContent = state.viewMode === 'dag' ? t('btnListView') : t('btnDagView');
+    const rbtn = document.getElementById('reductions-toggle');
+    if (rbtn) rbtn.textContent = state.expandAllReductions ? t('btnCollapseRed') : t('btnReductions');
+  }
+
+  function getActorMap() {
+    const map = {};
+    for (const a of (state.data && state.data.actors) || []) {
+      map[a.id] = a;
+    }
+    return map;
+  }
+
+  // Backward-compatible fallback if an older v1 arena.json without track.graph is ever served
+  function ensureTrackGraph(track) {
+    if (track && track.graph && Array.isArray(track.graph.nodes) && track.graph.nodes.length) {
+      return track.graph;
+    }
+    const milestones = (track && track.milestones) || [];
+    const nodes = milestones.map((m) => {
+      const raw = String(m.status || 'OPEN').toUpperCase();
+      const st = raw === 'DONE' ? 'verified' : raw === 'CLAIMED' ? 'claimed' : 'open';
+      return {
+        id: m.id,
+        kind: String(m.id).toUpperCase() === 'M5' ? 'main_theorem' : 'milestone',
+        title: m.title || m.id,
+        file: m.file || '',
+        target_prop: (m.bindings || []).map((b) => b.target_prop).filter(Boolean).join(' ∧ ') || (m.declarations || []).join(', '),
+        declarations: m.declarations || [],
+        depends_on: m.depends_on || [],
+        reduction_gates: [],
+        reductions: m.reductions || [],
+        status: st,
+        raw_status: raw,
+        owner: m.owner ? `human:${m.owner}` : null,
+        owner_login: m.owner || null,
+        contributors: m.owner ? [`human:${m.owner}`] : [],
+        anticheat_blocks: 0,
+        pr_refs: [],
+        traces: [],
+      };
+    });
+    const stById = Object.fromEntries(nodes.map((n) => [n.id, n.status]));
+    for (const n of nodes) {
+      if (n.status === 'open' && (n.depends_on || []).some((d) => stById[d] !== 'verified')) {
+        n.status = 'blocked';
+      }
+      n.frontier = n.status === 'open';
+    }
+    const edges = [];
+    for (const n of nodes) {
+      for (const d of n.depends_on || []) {
+        edges.push({ from: d, to: n.id, kind: 'depends_on' });
+      }
+    }
+    return {
+      schema_version: 'math-arena-graph-v1-fallback',
+      nodes,
+      edges,
+      events: [
+        {
+          seq: 0,
+          ts: (state.data && state.data.generated_at) || '',
+          type: 'init',
+          node_id: null,
+          summary: `${track.code} Spec.lean frozen`,
+          summary_en: `${track.code} Spec.lean frozen`,
+        },
+      ],
+    };
+  }
+
+  function getVisibleGraphElements(graph) {
+    const collapsedSet = state.collapsedReductionNodes;
+    const expandAll = state.expandAllReductions;
+    const visibleNodes = [];
+    const visibleIds = new Set();
+
+    for (const n of graph.nodes) {
+      if (n.kind === 'reduction_gate' || n.kind === 'sublemma') {
+        const parent = n.parent_node;
+        const isExpanded = expandAll && !collapsedSet.has(parent);
+        if (!isExpanded) continue;
+      }
+      visibleNodes.push(n);
+      visibleIds.add(n.id);
+    }
+
+    const activeReductionParents = new Set(
+      visibleNodes.filter((n) => n.kind === 'reduction_gate').map((n) => n.parent_node)
+    );
+
+    const visibleEdges = [];
+    for (const e of graph.edges) {
+      if (!visibleIds.has(e.from) || !visibleIds.has(e.to)) continue;
+      const isGhost = e.kind === 'depends_on' && activeReductionParents.has(e.to);
+      visibleEdges.push({ ...e, ghost: isGhost });
+    }
+    return { visibleNodes, visibleEdges, visibleIds };
+  }
+
+  // Deterministic topological layer layout fallback (zero external dependencies)
+  function computeFallbackLayout(nodes, edges) {
+    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    const inDeg = Object.fromEntries(nodes.map((n) => [n.id, 0]));
+    const adj = Object.fromEntries(nodes.map((n) => [n.id, []]));
+
+    for (const e of edges) {
+      if (e.ghost) continue;
+      if (byId[e.from] && byId[e.to]) {
+        adj[e.from].push(e.to);
+        inDeg[e.to] += 1;
+      }
+    }
+
+    const layer = {};
+    const q = [];
+    for (const n of nodes) {
+      if (inDeg[n.id] === 0) {
+        layer[n.id] = 0;
+        q.push(n.id);
+      }
+    }
+    while (q.length) {
+      const u = q.shift();
+      for (const v of adj[u] || []) {
+        layer[v] = Math.max(layer[v] || 0, (layer[u] || 0) + 1);
+        inDeg[v] -= 1;
+        if (inDeg[v] === 0) q.push(v);
+      }
+    }
+    for (const n of nodes) {
+      if (layer[n.id] === undefined) layer[n.id] = 0;
+    }
+
+    const cols = {};
+    for (const n of nodes) {
+      const c = layer[n.id];
+      if (!cols[c]) cols[c] = [];
+      cols[c].push(n);
+    }
+
+    const positions = {};
+    const COL_GAP = 278;
+    const ROW_GAP = 122;
+    const maxRows = Math.max(1, ...Object.values(cols).map((arr) => arr.length));
+    const totalH = maxRows * ROW_GAP;
+
+    for (const [colStr, arr] of Object.entries(cols)) {
+      const c = Number(colStr);
+      const colH = arr.length * ROW_GAP;
+      const startY = Math.max(24, (totalH - colH) / 2 + 24);
+      arr.forEach((n, idx) => {
+        const w = n.kind === 'reduction_gate' ? GATE_SIZE : n.kind === 'sublemma' ? SUB_W : NODE_W;
+        const h = n.kind === 'reduction_gate' ? GATE_SIZE : n.kind === 'sublemma' ? SUB_H : NODE_H;
+        positions[n.id] = {
+          x: 32 + c * COL_GAP + (n.kind === 'reduction_gate' ? (NODE_W - GATE_SIZE) / 2 : 0),
+          y: startY + idx * ROW_GAP + (n.kind === 'reduction_gate' ? (NODE_H - GATE_SIZE) / 2 : 0),
+          width: w,
+          height: h,
+        };
+      });
+    }
+
+    const maxX = Math.max(600, ...Object.values(positions).map((p) => p.x + p.width + 40));
+    const maxY = Math.max(360, ...Object.values(positions).map((p) => p.y + p.height + 40));
+    return { positions, edgeSections: {}, width: maxX, height: maxY, engine: 'Topo Layout' };
+  }
+
+  async function computeElkLayout(cacheKey, nodes, edges) {
+    if (state.layoutCache.has(cacheKey)) {
+      return state.layoutCache.get(cacheKey);
+    }
+    const elk = getElk();
+    if (!elk || !nodes.length) {
+      const fb = computeFallbackLayout(nodes, edges);
+      state.layoutCache.set(cacheKey, fb);
+      return fb;
+    }
+
+    const layoutEdges = edges.filter((e) => !e.ghost);
+    const elkGraph = {
+      id: 'root',
+      layoutOptions: {
+        'elk.algorithm': 'layered',
+        'elk.direction': 'RIGHT',
+        'elk.edgeRouting': 'ORTHOGONAL',
+        'elk.layered.spacing.nodeNodeBetweenLayers': '72',
+        'elk.spacing.nodeNode': '34',
+        'elk.spacing.edgeNode': '24',
+        'elk.spacing.edgeEdge': '14',
+        'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+        'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+        'elk.padding': '[top=24,left=28,bottom=28,right=32]',
+      },
+      children: nodes.map((n) => ({
+        id: n.id,
+        width: n.kind === 'reduction_gate' ? GATE_SIZE : n.kind === 'sublemma' ? SUB_W : NODE_W,
+        height: n.kind === 'reduction_gate' ? GATE_SIZE : n.kind === 'sublemma' ? SUB_H : NODE_H,
+      })),
+      edges: layoutEdges.map((e, idx) => ({
+        id: `e_${idx}_${e.from}_${e.to}`,
+        sources: [e.from],
+        targets: [e.to],
+      })),
+    };
+
+    try {
+      const res = await Promise.race([
+        elk.layout(elkGraph),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('ELK timeout')), 4500)),
+      ]);
+      const positions = {};
+      for (const ch of res.children || []) {
+        positions[ch.id] = { x: ch.x || 0, y: ch.y || 0, width: ch.width || NODE_W, height: ch.height || NODE_H };
+      }
+      const edgeSections = {};
+      for (const ee of res.edges || []) {
+        if (ee.sources && ee.targets && ee.sections && ee.sections.length) {
+          edgeSections[`${ee.sources[0]}->${ee.targets[0]}`] = ee.sections[0];
+        }
+      }
+      const out = {
+        positions,
+        edgeSections,
+        width: Math.max(400, res.width || 900),
+        height: Math.max(260, res.height || 480),
+        engine: 'ELKjs Worker',
+      };
+      state.layoutCache.set(cacheKey, out);
+      return out;
+    } catch (err) {
+      console.warn('ELK layout fallback triggered:', err);
+      const fb = computeFallbackLayout(nodes, edges);
+      state.layoutCache.set(cacheKey, fb);
+      return fb;
+    }
+  }
+
+  function roundedOrthoPath(section) {
+    const pts = [section.startPoint, ...(section.bendPoints || []), section.endPoint];
+    if (pts.length < 2) return '';
+    if (pts.length === 2) {
+      const [p0, p1] = pts;
+      const dx = Math.max(28, Math.abs(p1.x - p0.x) * 0.45);
+      return `M ${p0.x} ${p0.y} C ${p0.x + dx} ${p0.y}, ${p1.x - dx} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    const r = 10;
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      const next = pts[i + 1];
+      const v1x = curr.x - prev.x;
+      const v1y = curr.y - prev.y;
+      const v2x = next.x - curr.x;
+      const v2y = next.y - curr.y;
+      const len1 = Math.hypot(v1x, v1y);
+      const len2 = Math.hypot(v2x, v2y);
+      const rad = Math.min(r, len1 / 2, len2 / 2);
+      if (rad < 1) {
+        d += ` L ${curr.x} ${curr.y}`;
+        continue;
+      }
+      const ax = curr.x - (v1x / len1) * rad;
+      const ay = curr.y - (v1y / len1) * rad;
+      const bx = curr.x + (v2x / len2) * rad;
+      const by = curr.y + (v2y / len2) * rad;
+      d += ` L ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+    return d;
+  }
+
+  function computeReplaySnapshot(graph, step) {
+    const events = graph.events || [];
+    const maxStep = Math.max(0, events.length - 1);
+    const clamped = Math.max(0, Math.min(step, maxStep));
+    const isLatest = clamped >= maxStep;
+
+    const statusMap = {};
+    const ownerMap = {};
+    const actorsMap = {};
+    const rejectCount = {};
+    const tracesMap = {};
+
+    for (const n of graph.nodes) {
+      statusMap[n.id] = isLatest ? n.status : 'blocked';
+      ownerMap[n.id] = isLatest ? n.owner || null : null;
+      actorsMap[n.id] = new Set(isLatest ? n.contributors || [] : []);
+      rejectCount[n.id] = isLatest ? n.anticheat_blocks || 0 : 0;
+      tracesMap[n.id] = isLatest ? [...(n.traces || [])] : [];
+    }
+
+    if (!isLatest) {
+      for (let i = 1; i <= clamped; i++) {
+        const ev = events[i];
+        if (!ev) continue;
+        const nid = ev.node_id;
+        if (nid && ev.actor && actorsMap[nid]) actorsMap[nid].add(ev.actor);
+        for (const ca of ev.co_actors || []) {
+          if (nid && actorsMap[nid]) actorsMap[nid].add(ca);
+        }
+        if (ev.type === 'node_verified' && nid) {
+          statusMap[nid] = 'verified';
+          ownerMap[nid] = ev.actor || ownerMap[nid];
+          tracesMap[nid]?.push({
+            name: ev.pr_number ? `PR #${ev.pr_number} Verified` : 'Baseline Verified',
+            actor: ev.actor,
+            meta: `${fmtShortTime(ev.ts)} · 0 sorry`,
+            indent: 1,
+            reject: false,
+            url: ev.pr_url,
+            ci_url: ev.ci_url,
+          });
+        } else if (ev.type === 'lease_claimed' && nid) {
+          if (statusMap[nid] !== 'verified') {
+            statusMap[nid] = 'claimed';
+            ownerMap[nid] = ev.actor || ownerMap[nid];
+          }
+          tracesMap[nid]?.push({
+            name: ev.summary,
+            actor: ev.actor,
+            meta: fmtShortTime(ev.ts),
+            indent: 0,
+            reject: false,
+            url: ev.pr_url,
+          });
+        } else if (ev.type === 'ci_rejected_anticheat' && nid) {
+          rejectCount[nid] = (rejectCount[nid] || 0) + 1;
+          tracesMap[nid]?.push({
+            name: ev.pr_number ? `PR #${ev.pr_number} Anti-Cheat Blocked` : 'Anti-Cheat Blocked',
+            actor: ev.actor,
+            meta: `${fmtShortTime(ev.ts)} · BLOCKED`,
+            indent: 0,
+            reject: true,
+            url: ev.pr_url,
+            ci_url: ev.ci_url,
+          });
+        } else if (ev.type === 'reduction_added' && nid) {
+          if (statusMap[nid] !== 'verified') statusMap[nid] = 'reduced';
+          if (ev.gate_id) statusMap[ev.gate_id] = 'reduced';
+        } else if (nid) {
+          tracesMap[nid]?.push({
+            name: ev.summary,
+            actor: ev.actor,
+            meta: fmtShortTime(ev.ts),
+            indent: 0,
+            reject: false,
+            url: ev.pr_url,
+            ci_url: ev.ci_url,
+          });
+        }
+      }
+
+      // Derive Frontier Open vs Blocked
+      for (const n of graph.nodes) {
+        if (n.kind === 'reduction_gate') continue;
+        if (statusMap[n.id] === 'blocked') {
+          const depsOk = (n.depends_on || []).every((d) => statusMap[d] === 'verified');
+          if (depsOk) statusMap[n.id] = 'open';
+        }
+      }
+    }
+
+    return { statusMap, ownerMap, actorsMap, rejectCount, tracesMap, step: clamped, maxStep, isLatest };
+  }
+
+  function getCone(nodeId, edges) {
+    const up = new Set([nodeId]);
+    const down = new Set([nodeId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const e of edges) {
+        if (e.ghost) continue;
+        if (up.has(e.to) && !up.has(e.from)) {
+          up.add(e.from);
+          changed = true;
+        }
+        if (down.has(e.from) && !down.has(e.to)) {
+          down.add(e.to);
+          changed = true;
+        }
+      }
+    }
+    return new Set([...up, ...down]);
+  }
+
+  function colorsFor(status) {
+    switch (status) {
+      case 'verified':
+        return { fill: 'var(--emerald-bg)', stroke: 'var(--emerald)', text: 'var(--emerald)', badge: '✓ VERIFIED' };
+      case 'claimed':
+        return { fill: 'var(--amber-bg)', stroke: 'var(--amber)', text: 'var(--amber)', badge: '● CLAIMED' };
+      case 'open':
+        return { fill: 'var(--sky-bg)', stroke: 'var(--sky)', text: 'var(--sky)', badge: 'OPEN' };
+      case 'reduced':
+        return { fill: 'var(--violet-bg)', stroke: 'var(--violet)', text: 'var(--violet)', badge: '⑂ REDUCED' };
+      default:
+        return { fill: 'var(--slate-bg)', stroke: 'var(--border-strong)', text: 'var(--slate)', badge: 'BLOCKED' };
+    }
+  }
+
+  function matchesActorFilter(nodeId, snap, actorMap) {
+    const f = state.filterActor;
+    if (f === 'all') return true;
+    const actors = [...(snap.actorsMap[nodeId] || [])];
+    if (snap.ownerMap[nodeId] && !actors.includes(snap.ownerMap[nodeId])) {
+      actors.push(snap.ownerMap[nodeId]);
+    }
+    if (f === 'kind:agent') {
+      return actors.some((id) => (actorMap[id] && actorMap[id].kind === 'agent') || String(id).startsWith('agent:'));
+    }
+    if (f === 'kind:human') {
+      return actors.some((id) => (actorMap[id] && actorMap[id].kind === 'human') || String(id).startsWith('human:'));
+    }
+    return actors.includes(f);
+  }
+
+  function fitViewToLayout(layout) {
+    const wrap = document.getElementById('canvas-wrap');
+    if (!wrap || !layout) return;
+    const rect = wrap.getBoundingClientRect();
+    const vw = Math.max(320, rect.width);
+    const vh = Math.max(320, rect.height);
+    const topPad = 76;
+    const bottomPad = 56;
+    const sidePad = 32;
+    const availW = Math.max(240, vw - sidePad * 2);
+    const availH = Math.max(200, vh - topPad - bottomPad);
+
+    const sx = availW / Math.max(1, layout.width);
+    const sy = availH / Math.max(1, layout.height);
+    const scale = Math.min(1.08, Math.max(0.45, Math.min(sx, sy)));
+    state.scale = scale;
+    state.tx = Math.round((vw - layout.width * scale) / 2);
+    state.ty = Math.round(topPad + (availH - layout.height * scale) / 2);
+    applyViewportTransform();
+  }
+
+  function applyViewportTransform() {
+    const vp = document.getElementById('viewport');
+    if (vp) vp.setAttribute('transform', `translate(${state.tx},${state.ty}) scale(${state.scale})`);
+  }
+
+  function renderCiBadge(ci) {
+    if (!ci) return `<span class="pill pill-muted">NO CI</span>`;
+    if (ci.status !== 'completed') {
+      return `<a class="pill pill-claimed" href="${esc(ci.url)}" target="_blank" rel="noopener">● ${t('ciRunning')}</a>`;
+    }
+    if (ci.conclusion === 'success') {
+      return `<a class="pill pill-verified" href="${esc(ci.url)}" target="_blank" rel="noopener">✓ ${t('ciPass')}</a>`;
+    }
+    return `<a class="pill pill-reject" href="${esc(ci.url)}" target="_blank" rel="noopener">✕ ${t('ciFail')}</a>`;
+  }
+
+  function renderSubbarFilters(actorMap) {
+    const el = document.getElementById('actor-filters');
+    if (!el) return;
+    const actors = Object.values(actorMap);
+    const pills = [
+      `<span class="filter-label">${t('filterLabel')}</span>`,
+      `<button class="actor-pill ${state.filterActor === 'all' ? 'active' : ''}" data-a="all" type="button">${t('filterAll')}</button>`,
+      `<button class="actor-pill ${state.filterActor === 'kind:agent' ? 'active' : ''}" data-a="kind:agent" type="button">${t('filterAgent')}</button>`,
+      `<button class="actor-pill ${state.filterActor === 'kind:human' ? 'active' : ''}" data-a="kind:human" type="button">${t('filterHuman')}</button>`,
+    ];
+    for (const a of actors) {
+      const active = state.filterActor === a.id ? 'active' : '';
+      pills.push(
+        `<button class="actor-pill ${active}" data-a="${esc(a.id)}" type="button">
+          <span class="actor-dot" style="background:${esc(a.color || '#0284c7')}"></span>
+          <span>${esc(a.display_name)}</span>
+          <span class="actor-tag">${a.kind === 'agent' ? 'AI' : 'Human'}</span>
+        </button>`
+      );
+    }
+    el.innerHTML = pills.join('');
+    el.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.filterActor = btn.getAttribute('data-a') || 'all';
+        renderDagScene(false);
+      });
+    });
+  }
+
+  function renderTrackTabs() {
+    const tabsEl = document.getElementById('track-tabs');
+    const tracks = (state.data && state.data.tracks) || [];
+    if (!tabsEl || !tracks.length) return;
+    if (!tracks.find((x) => x.id === state.activeTrack)) {
+      state.activeTrack = tracks[0].id;
+    }
+    tabsEl.innerHTML = tracks
+      .map((tr) => {
+        const mc = tr.milestone_counts || { done: 0, total: 0 };
+        const active = tr.id === state.activeTrack ? 'active' : '';
+        const shortName = tr.short_name || (tr.code === 'T0' ? 'EKR' : tr.code === 'T1' ? 'Goldbach' : tr.code === 'T2' ? 'Lattice Crypto' : tr.id);
+        return `<button class="tab-btn ${active}" data-track="${esc(tr.id)}" type="button">
+          <span>${esc(tr.code)} · ${esc(shortName)}</span>
+          <span class="tab-count">${mc.done}/${mc.total}</span>
+        </button>`;
+      })
+      .join('');
+    tabsEl.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopPlay();
+        state.activeTrack = btn.getAttribute('data-track');
+        state.isLiveStep = true;
+        state.selectedId = null;
+        state.hoverId = null;
+        renderTrackTabs();
+        renderDagScene(true);
+      });
+    });
+  }
+
+  function renderDrawer(track, graph, snap, actorMap) {
+    const el = document.getElementById('drawer');
+    if (!el) return;
+    const node =
+      graph.nodes.find((x) => x.id === state.selectedId) ||
+      graph.nodes.find((x) => snap.statusMap[x.id] === 'open') ||
+      graph.nodes[0];
+
+    if (!node) {
+      el.innerHTML = `<div class="drawer-empty">${t('drawerHint')}</div>`;
+      return;
+    }
+    state.selectedId = node.id;
+
+    const st = snap.statusMap[node.id] || 'blocked';
+    const ownerId = snap.ownerMap[node.id];
+    const owner = ownerId ? actorMap[ownerId] : null;
+    const traces = snap.tracesMap[node.id] || [];
+    const rej = snap.rejectCount[node.id] || 0;
+    const pillCls = `pill-${st}`;
+    const fileUrl = node.file && track.repo_url ? `${track.repo_url}/blob/main/${node.file}` : null;
+
+    const depsHtml = (node.depends_on || []).length
+      ? (node.depends_on || [])
+          .map((d) => `<button class="dep-jump-btn" data-jump="${esc(d)}" type="button">${esc(d)}</button>`)
+          .join('')
+      : `<span class="muted">${t('rootNone')}</span>`;
+
+    const hasRed = (node.reductions || []).length > 0;
+    const redExpanded = state.expandAllReductions && !state.collapsedReductionNodes.has(node.id);
+    const redHtml = hasRed
+      ? `<div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div class="sec-label" style="margin:0;">${t('secRed')} (${node.reductions.length})</div>
+            <button class="ctrl-btn" id="drawer-toggle-red" type="button">${redExpanded ? t('btnCollapseRed') : t('btnReductions')}</button>
+          </div>
+          ${node.reductions
+            .map(
+              (r) => `<div class="code-box" style="margin-bottom:6px;"><strong>◇ AND</strong> ${esc(r.decl)}\n→ ${(r.children || []).join(' ∧ ')}</div>`
+            )
+            .join('')}
+        </div>`
+      : '';
+
+    const traceHtml = traces.length
+      ? traces
+          .map((tr) => {
+            const a = tr.actor ? actorMap[tr.actor] : null;
+            const titlePart = tr.url
+              ? `<a class="trace-name" href="${esc(tr.url)}" target="_blank" rel="noopener">${esc(tr.name)} ↗</a>`
+              : `<span class="trace-name">${esc(tr.name)}</span>`;
+            const ciPart = tr.ci_url
+              ? `<a href="${esc(tr.ci_url)}" target="_blank" rel="noopener">CI ↗</a>`
+              : '';
+            return `
+              <div class="trace-span indent-${tr.indent || 0} ${tr.reject ? 'span-reject' : ''}">
+                <div class="trace-top">
+                  ${titlePart}
+                  ${a ? `<span style="font-size:10.5px;font-weight:700;color:${esc(a.color)};white-space:nowrap;">${esc(a.display_name)} · ${a.kind === 'agent' ? 'AI' : 'Human'}</span>` : ''}
+                </div>
+                <div class="trace-meta">
+                  <span>${esc(tr.meta || '')}</span>
+                  ${ciPart}
+                </div>
+              </div>`;
+          })
+          .join('')
+      : `<div style="font-size:12px;color:var(--ink-3);">${t('noTraces')}</div>`;
+
+    el.innerHTML = `
+      <div class="drawer-head">
+        <div class="drawer-id-row">
+          <span class="drawer-id">${esc(track.code)} · ${esc(node.id)}</span>
+          <span class="pill ${pillCls}">${esc(st.toUpperCase())}</span>
+        </div>
+        <h3 class="drawer-title">${esc(node.title)}</h3>
+        <div class="drawer-file">
+          ${fileUrl ? `<a href="${esc(fileUrl)}" target="_blank" rel="noopener">${esc(node.file)} ↗</a>` : esc(node.file || '')}
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">${t('secSpec')}</div>
+        <div class="code-box">${esc(node.target_prop || (node.declarations || []).join('\n') || '—')}</div>
+      </div>
+
+      <div>
+        <div class="sec-label">${t('secMeta')}</div>
+        <div class="meta-kv">
+          <div class="meta-k">${t('metaOwner')}</div>
+          <div class="meta-v">${owner ? `<span style="color:${esc(owner.color)};font-weight:700;">●</span> ${esc(owner.display_name)} (${owner.kind === 'agent' ? 'AI Agent' : 'Human'})` : t('unclaimed')}</div>
+          <div class="meta-k">${t('metaDeps')}</div>
+          <div class="meta-v">${depsHtml}</div>
+          <div class="meta-k">${t('metaAxioms')}</div>
+          <div class="meta-v">${st === 'verified' ? 'propext, Classical.choice, Quot.sound ✓' : t('axiomsPending')}</div>
+          <div class="meta-k">${t('metaAntiCheat')}</div>
+          <div class="meta-v">${rej > 0 ? `<span style="color:var(--rose);font-weight:700;">⊗ ${rej} blocked</span>` : '0 violations'}</div>
+          ${node.verified_pr ? `<div class="meta-k">${t('metaPr')}</div><div class="meta-v"><a href="${esc(track.repo_url)}/pull/${node.verified_pr}" target="_blank" rel="noopener">PR #${node.verified_pr} (${esc(node.verified_commit || '')}) ↗</a></div>` : ''}
+        </div>
+      </div>
+
+      ${redHtml}
+
+      <div>
+        <div class="sec-label">${t('secTrace')} (${traces.length})</div>
+        <div class="trace-list">${traceHtml}</div>
+      </div>
+    `;
+
+    el.querySelectorAll('.dep-jump-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-jump');
+        if (targetId) {
+          state.selectedId = targetId;
+          renderDagScene(false);
+        }
+      });
+    });
+
+    const toggleRedBtn = document.getElementById('drawer-toggle-red');
+    if (toggleRedBtn) {
+      toggleRedBtn.addEventListener('click', () => {
+        if (!state.expandAllReductions) {
+          state.expandAllReductions = true;
+          state.collapsedReductionNodes.delete(node.id);
+        } else if (state.collapsedReductionNodes.has(node.id)) {
+          state.collapsedReductionNodes.delete(node.id);
+        } else {
+          state.collapsedReductionNodes.add(node.id);
+        }
+        renderDagScene(true);
+      });
+    }
+  }
+
+  function renderFallbackList(track, graph, snap, actorMap) {
+    const listEl = document.getElementById('fallback-list');
+    const svgEl = document.getElementById('dag-svg');
+    if (!listEl || !svgEl) return;
+
+    if (state.viewMode !== 'list') {
+      listEl.classList.add('hidden');
+      svgEl.classList.remove('hidden');
+      return;
+    }
+    svgEl.classList.add('hidden');
+    listEl.classList.remove('hidden');
+
+    listEl.innerHTML = graph.nodes
+      .filter((n) => n.kind !== 'reduction_gate')
+      .map((n) => {
+        const st = snap.statusMap[n.id] || 'blocked';
+        const owner = snap.ownerMap[n.id] ? actorMap[snap.ownerMap[n.id]] : null;
+        const sel = state.selectedId === n.id ? 'selected' : '';
+        return `
+          <div class="list-node-card ${st} ${sel}" data-id="${esc(n.id)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">${esc(track.code)} · ${esc(n.id)}</strong>
+              <span class="pill pill-${st}">${esc(st.toUpperCase())}</span>
+            </div>
+            <div style="font-weight:600;font-size:13.5px;">${esc(n.title)}</div>
+            <div class="mono muted" style="font-size:11px;">${esc(n.file || '')}</div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:auto;">
+              <span>Deps: ${(n.depends_on || []).join(', ') || 'Root'}</span>
+              <span>${owner ? esc(owner.display_name) : ''}</span>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    listEl.querySelectorAll('.list-node-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        state.selectedId = card.getAttribute('data-id');
+        renderDagScene(false);
+      });
+    });
+  }
+
+  async function renderDagScene(shouldRefit) {
+    const d = state.data;
+    if (!d) return;
+    const tracks = d.tracks || [];
+    const track = tracks.find((x) => x.id === state.activeTrack) || tracks[0];
+    if (!track) return;
+
+    const graph = ensureTrackGraph(track);
+    const actorMap = getActorMap();
+    const events = graph.events || [];
+    const maxStep = Math.max(0, events.length - 1);
+    if (state.isLiveStep || state.step > maxStep) {
+      state.step = maxStep;
+      state.isLiveStep = true;
+    }
+
+    // Update top track ribbon & Playground link
+    const isZh = state.lang === 'zh';
+    document.getElementById('ribbon-code').textContent = track.code;
+    document.getElementById('ribbon-title').textContent = isZh ? track.title_zh : track.title_en;
+    document.getElementById('ribbon-toolchain').textContent = track.lean_toolchain || 'lean4:v4.34.1';
+    document.getElementById('ribbon-ci').innerHTML = (!track.repo_url && !track.main_ci)
+      ? `<span class="pill pill-open">Playground Exact Verifier</span>`
+      : renderCiBadge(track.main_ci);
+    const repoLink = document.getElementById('ribbon-repo');
+    if (track.repo_url) {
+      repoLink.href = track.repo_url;
+      repoLink.style.display = '';
+    } else {
+      repoLink.style.display = 'none';
+    }
+    if (track.playground_url) {
+      document.getElementById('ribbon-pg').href = track.playground_url;
+      document.getElementById('top-pg-link').href = track.playground_url;
+    }
+
+    // Enable/disable AND-reduction button based on whether track has reductions
+    const hasAnyReduction = graph.nodes.some((n) => n.kind === 'reduction_gate');
+    const rbtn = document.getElementById('reductions-toggle');
+    if (rbtn) {
+      rbtn.disabled = !hasAnyReduction;
+      rbtn.style.opacity = hasAnyReduction ? '1' : '0.5';
+      rbtn.title = hasAnyReduction ? 'Toggle AND reduction sublemmas' : 'No active AND reductions in this track yet';
+      rbtn.classList.toggle('active', hasAnyReduction && state.expandAllReductions);
+    }
+
+    renderSubbarFilters(actorMap);
+    const snap = computeReplaySnapshot(graph, state.step);
+    const { visibleNodes, visibleEdges } = getVisibleGraphElements(graph);
+
+    // Floating HUD stats
+    const realNodes = visibleNodes.filter((n) => n.kind !== 'reduction_gate');
+    const verifiedCnt = realNodes.filter((n) => snap.statusMap[n.id] === 'verified').length;
+    const openCnt = realNodes.filter((n) => snap.statusMap[n.id] === 'open').length;
+    const activeAgentCnt = new Set(
+      realNodes
+        .flatMap((n) => [...(snap.actorsMap[n.id] || [])])
+        .filter((aid) => (actorMap[aid] && actorMap[aid].kind === 'agent') || String(aid).startsWith('agent:'))
+    ).size;
+    const shieldCnt = realNodes.reduce((acc, n) => acc + (snap.rejectCount[n.id] || 0), 0);
+
+    const pgStats = track.playground || {};
+    const pgChip =
+      (pgStats.total_attempts || 0) > 0
+        ? `<div class="hud-chip" title="Channel B Playground scored attempts (GitHub DAG updates after PR merge)"><span class="hud-k">Playground</span><span class="hud-v" style="color:var(--emerald)">${pgStats.scored_attempts || 0}/${pgStats.total_attempts} · ${pgStats.best_score || 0}/100</span></div>`
+        : '';
+
+    document.getElementById('hud-stats').innerHTML = `
+      <div class="hud-chip"><span class="hud-k">${t('hudVerified')}</span><span class="hud-v" style="color:var(--emerald)">${verifiedCnt}/${realNodes.length}</span></div>
+      <div class="hud-chip"><span class="hud-k">${t('hudFrontier')}</span><span class="hud-v" style="color:var(--sky)">${openCnt}</span></div>
+      <div class="hud-chip"><span class="hud-k">${t('hudAgents')}</span><span class="hud-v" style="color:var(--violet)">${activeAgentCnt}</span></div>
+      <div class="hud-chip"><span class="hud-k">${t('hudShield')}</span><span class="hud-v" style="color:var(--rose)">⊗ ${shieldCnt}</span></div>
+      ${pgChip}
+    `;
+
+    // Timeline Footer
+    const ev = events[snap.step] || events[0] || { summary: '—', ts: '' };
+    document.getElementById('event-caption').textContent = isZh ? ev.summary : ev.summary_en || ev.summary;
+    document.getElementById('event-ts').textContent = `${fmtShortTime(ev.ts)}${ev.ts ? ' · ' : ''}Step ${snap.step} / ${snap.maxStep}`;
+    const slider = document.getElementById('time-slider');
+    slider.max = snap.maxStep;
+    slider.value = snap.step;
+    document.getElementById('step-live').classList.toggle('active', snap.isLatest);
+
+    // Drawer & Fallback List
+    renderDrawer(track, graph, snap, actorMap);
+    renderFallbackList(track, graph, snap, actorMap);
+
+    // Layout via ELKjs Web Worker
+    const cacheKey = `${track.id}|${visibleNodes.map((n) => n.id).join(',')}|${visibleEdges.map((e) => `${e.from}>${e.to}`).join(',')}`;
+    const token = ++state.layoutToken;
+    const layout = await computeElkLayout(cacheKey, visibleNodes, visibleEdges);
+    if (token !== state.layoutToken) return; // superseded by newer render
+
+    const badgeEl = document.getElementById('layout-engine-badge');
+    if (badgeEl) badgeEl.textContent = layout.engine;
+
+    if (shouldRefit) {
+      fitViewToLayout(layout);
+    }
+
+    drawSvgGraph(visibleNodes, visibleEdges, layout, snap, actorMap);
+  }
+
+  function drawSvgGraph(nodes, edges, layout, snap, actorMap) {
+    const edgesLayer = document.getElementById('edges-layer');
+    const nodesLayer = document.getElementById('nodes-layer');
+    if (!edgesLayer || !nodesLayer) return;
+
+    const activeCone = state.hoverId ? getCone(state.hoverId, edges) : null;
+    const pos = layout.positions || {};
+
+    // Render Edges
+    edgesLayer.innerHTML = edges
+      .map((e) => {
+        const pa = pos[e.from];
+        const pb = pos[e.to];
+        if (!pa || !pb) return '';
+
+        const sec = !e.ghost ? layout.edgeSections[`${e.from}->${e.to}`] : null;
+        let dPath = '';
+        if (sec) {
+          dPath = roundedOrthoPath(sec);
+        } else {
+          const x1 = pa.x + pa.width;
+          const y1 = pa.y + pa.height / 2;
+          const x2 = pb.x;
+          const y2 = pb.y + pb.height / 2;
+          const dx = Math.max(36, Math.abs(x2 - x1) * 0.48);
+          dPath = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        }
+
+        const fromSt = snap.statusMap[e.from];
+        const toSt = snap.statusMap[e.to];
+        const isVer = fromSt === 'verified';
+        const isFrontierEdge = state.frontierHighlight && isVer && toSt === 'open' && !e.ghost;
+        const isClaimFlow = isVer && toSt === 'claimed' && !e.ghost;
+        const isRed = e.kind === 'reduction_child' || e.kind === 'reduction_target';
+
+        const cls = ['edge-path'];
+        if (isRed) cls.push('reduction');
+        if (isVer && !e.ghost) cls.push('verified');
+        if (isFrontierEdge) cls.push('frontier');
+        if (isClaimFlow) cls.push('active-flow');
+        if (e.ghost) cls.push('ghost');
+
+        if (activeCone) {
+          if (activeCone.has(e.from) && activeCone.has(e.to) && !e.ghost) cls.push('highlight');
+          else cls.push('dimmed');
+        } else if (state.filterActor !== 'all') {
+          const mA = matchesActorFilter(e.from, snap, actorMap);
+          const mB = matchesActorFilter(e.to, snap, actorMap);
+          if (!mA && !mB) cls.push('dimmed');
+        }
+
+        const marker = isClaimFlow
+          ? 'url(#arr-amb)'
+          : isFrontierEdge
+          ? 'url(#arr-sky)'
+          : isVer && !e.ghost
+          ? 'url(#arr-ver)'
+          : isRed
+          ? 'url(#arr-red)'
+          : 'url(#arr-def)';
+
+        return `<path class="${cls.join(' ')}" d="${dPath}" marker-end="${marker}" />`;
+      })
+      .join('');
+
+    // Render Nodes
+    nodesLayer.innerHTML = nodes
+      .map((n) => {
+        const p = pos[n.id];
+        if (!p) return '';
+        const st = snap.statusMap[n.id] || 'blocked';
+        const col = colorsFor(st);
+        const ownerId = snap.ownerMap[n.id];
+        const owner = ownerId ? actorMap[ownerId] : null;
+        const rej = snap.rejectCount[n.id] || 0;
+
+        let dim = false;
+        if (activeCone && !activeCone.has(n.id)) dim = true;
+        if (state.filterActor !== 'all' && !matchesActorFilter(n.id, snap, actorMap)) dim = true;
+
+        const selCls = state.selectedId === n.id ? 'selected' : '';
+        const dimCls = dim ? 'dimmed' : '';
+
+        // Diamond AND Reduction Gate
+        if (n.kind === 'reduction_gate') {
+          const cx = p.x + p.width / 2;
+          const cy = p.y + p.height / 2;
+          const r = Math.min(p.width, p.height) / 2;
+          const pts = `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
+          return `
+            <g class="node-g ${selCls} ${dimCls}" data-id="${esc(n.id)}">
+              <polygon class="node-rect" points="${pts}" fill="${col.fill}" stroke="${col.stroke}" stroke-width="2" />
+              <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="${col.text}">AND</text>
+              <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--ink-2)">reduce</text>
+            </g>`;
+        }
+
+        const isSub = n.kind === 'sublemma';
+        const isMain = n.kind === 'main_theorem';
+        const rx = isSub ? 14 : 8;
+        const strokeDash = isSub ? '4 2' : 'none';
+
+        let pulse = '';
+        if (st === 'claimed') {
+          pulse = `<rect class="pulse-ring-amber" x="${p.x - 3}" y="${p.y - 3}" width="${p.width + 6}" height="${p.height + 6}" rx="${rx + 2}" />`;
+        } else if (st === 'open' && state.frontierHighlight) {
+          pulse = `<rect class="pulse-ring-sky" x="${p.x - 2.5}" y="${p.y - 2.5}" width="${p.width + 5}" height="${p.height + 5}" rx="${rx + 2}" />`;
+        }
+
+        const maxChars = isSub ? 21 : 23;
+        const shortTitle = n.title.length > maxChars ? n.title.slice(0, maxChars - 1).trimEnd() + '…' : n.title;
+        const footerY = p.y + p.height - 11;
+        const dividerY = p.y + p.height - 27;
+
+        const ownerBadge = owner
+          ? `<circle cx="${p.x + 14}" cy="${footerY - 3.5}" r="4.2" fill="${esc(owner.color)}" />
+             <text x="${p.x + 23}" y="${footerY}" font-family="var(--font-mono)" font-size="10.2" font-weight="600" fill="var(--ink-2)">${esc(owner.display_name)} · ${owner.kind === 'agent' ? 'AI' : 'Human'}</text>`
+          : `<text x="${p.x + 12}" y="${footerY}" font-family="var(--font-mono)" font-size="10" fill="var(--ink-3)">${esc(st === 'open' ? t('readyToClaim') : t('waitingDeps'))}</text>`;
+
+        const rejBadge =
+          rej > 0
+            ? `<g transform="translate(${p.x + p.width - 42}, ${p.y - 10})">
+                 <rect width="40" height="18" rx="9" fill="var(--rose)" />
+                 <path d="M 10 4.5 L 15 6.2 L 15 9.8 C 15 12.2 12.8 13.8 10 14.6 C 7.2 13.8 5 12.2 5 9.8 L 5 6.2 Z" fill="none" stroke="#fff" stroke-width="1.35" stroke-linejoin="round" />
+                 <text x="26" y="12.5" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="#fff">×${rej}</text>
+               </g>`
+            : '';
+
+        const prCount = (n.pr_refs || []).length;
+        const prPill =
+          prCount > 0
+            ? `<text x="${p.x + p.width - 10}" y="${footerY}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${prCount} PR</text>`
+            : '';
+
+        return `
+          <g class="node-g ${selCls} ${dimCls}" data-id="${esc(n.id)}">
+            ${pulse}
+            <rect class="node-rect" x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="${rx}"
+                  fill="${col.fill}" stroke="${col.stroke}" stroke-width="${isMain ? 2.4 : 1.7}" stroke-dasharray="${strokeDash}" />
+            <text x="${p.x + 12}" y="${p.y + 20}" font-family="var(--font-mono)" font-size="11.5" font-weight="800" fill="${col.text}">${isMain ? '★ ' : ''}${esc(n.id)}</text>
+            <text x="${p.x + p.width - 10}" y="${p.y + 20}" text-anchor="end" font-family="var(--font-mono)" font-size="9.8" font-weight="700" fill="${col.text}">${esc(col.badge)}</text>
+            <text x="${p.x + 12}" y="${p.y + 42}" font-size="12.2" font-weight="600" fill="var(--ink)">${esc(shortTitle)}</text>
+            <line x1="${p.x + 10}" y1="${dividerY}" x2="${p.x + p.width - 10}" y2="${dividerY}" stroke="var(--border)" />
+            ${ownerBadge}
+            ${prPill}
+            ${rejBadge}
+          </g>`;
+      })
+      .join('');
+
+    nodesLayer.querySelectorAll('.node-g').forEach((g) => {
+      g.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        state.selectedId = g.getAttribute('data-id');
+        renderDagScene(false);
+      });
+      g.addEventListener('mouseenter', () => {
+        state.hoverId = g.getAttribute('data-id');
+        drawSvgGraph(nodes, edges, layout, snap, actorMap);
+      });
+      g.addEventListener('mouseleave', () => {
+        state.hoverId = null;
+        drawSvgGraph(nodes, edges, layout, snap, actorMap);
+      });
+    });
+
+    applyViewportTransform();
+  }
+
+  function renderAppendix() {
+    const d = state.data;
+    if (!d) return;
+    const actorMap = getActorMap();
+    const sum = d.summary || {};
+
+    document.getElementById('kpi-tracks').textContent = sum.track_count ?? 0;
+    document.getElementById('kpi-milestones').textContent = `${sum.done_milestones ?? 0} / ${sum.total_milestones ?? 0}`;
+    document.getElementById('kpi-ci').textContent = `${sum.ci_passed ?? 0} ✓ · ${sum.ci_rejected_or_failed ?? 0} ✕`;
+    document.getElementById('kpi-authors').textContent = `${sum.actor_count ?? sum.contributor_count ?? 0} (${sum.agent_actor_count ?? 0} AI)`;
+    document.getElementById('kpi-updated').textContent = `Updated ${fmtTime(d.generated_at)} UTC`;
+    document.getElementById('sync-status').textContent = `LIVE · ${(d.generated_at || '').slice(11, 16)} UTC`;
+
+    // Leaderboard
+    const lbBody = document.getElementById('leaderboard-body');
+    const lb = d.leaderboard || [];
+    if (!lb.length) {
+      lbBody.innerHTML = `<tr><td colspan="7" class="muted center">—</td></tr>`;
+    } else {
+      lbBody.innerHTML = lb
+        .map((u) => {
+          const isPgOnly = Array.isArray(u.channels) && u.channels.includes('playground') && !u.channels.includes('github');
+          const initial = esc((u.login || '?').slice(0, 1).toUpperCase());
+          const avatarHtml = u.avatar_url
+            ? `<img class="avatar" src="${esc(u.avatar_url)}" alt="" loading="lazy" />`
+            : `<span class="avatar" style="display:inline-flex;align-items:center;justify-content:center;background:${esc(u.color || '#0284c7')};color:#fff;font-weight:700;font-size:11px;">${initial}</span>`;
+          const pgPill =
+            (u.playground_attempts || 0) > 0
+              ? `<span class="pill pill-open" title="Channel B Playground best score">PG ${u.playground_best_score || 0}/100</span>`
+              : '';
+          return `
+          <tr>
+            <td class="mono"><strong>#${u.rank}</strong></td>
+            <td>
+              <a class="user-cell" href="${esc(u.profile_url || '#')}" target="_blank" rel="noopener">
+                ${avatarHtml}
+                <span>${esc(u.login)}</span>
+                <span class="pill pill-muted">${u.kind === 'agent' ? 'AI' : isPgOnly ? 'Playground' : 'Human'}</span>
+                ${pgPill}
+              </a>
+            </td>
+            <td>${(u.tracks || []).map((c) => `<span class="pill pill-muted">${esc(c)}</span>`).join(' ')}</td>
+            <td class="mono">${u.verified_milestones}</td>
+            <td class="mono">${u.merged_prs}</td>
+            <td class="mono">${u.passed_runs}${u.playground_attempts ? ` / PG:${u.playground_attempts}` : ''}</td>
+            <td class="mono"><strong style="color:var(--emerald)">${u.points}</strong></td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    // Submissions / PRs + Channel B Playground Attempts
+    const subEl = document.getElementById('submissions-list');
+    const subs = d.submissions || [];
+    if (!subs.length) {
+      subEl.innerHTML = `<div class="muted center">${t('noSubs')}</div>`;
+    } else {
+      subEl.innerHTML = subs
+        .map((s) => {
+          if (s.channel === 'playground') {
+            const scoreVal = s.score ?? 0;
+            const scoreBadge =
+              s.state === 'scored' && scoreVal > 0
+                ? `<span class="pill pill-verified">✓ ${scoreVal}/100</span>`
+                : s.ci_status === 'running'
+                ? `<span class="pill pill-claimed">● ${esc(s.state || 'running')}</span>`
+                : `<span class="pill pill-reject">✕ ${scoreVal}/100</span>`;
+            const act = s.actor_id ? actorMap[s.actor_id] : null;
+            const agentTag = act && act.kind === 'agent'
+              ? `<span style="color:${esc(act.color)};font-weight:700;">● ${esc(act.display_name)} (AI)</span>`
+              : '';
+            return `
+              <div class="feed-item">
+                <div class="feed-top">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="pill pill-open">${esc(s.track_code)} · PG #${esc(s.attempt_id)}</span>
+                    <span class="pill pill-muted">Channel B · Playground</span>
+                  </div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    ${scoreBadge}
+                  </div>
+                </div>
+                <a class="feed-title" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>
+                <div class="feed-meta">
+                  <span><strong>${esc(s.author)}</strong></span>
+                  ${agentTag}
+                  <span>${fmtTime(s.updated_at)}</span>
+                </div>
+              </div>`;
+          }
+          let ciBadge = `<span class="pill pill-muted">PENDING</span>`;
+          if (s.is_anticheat_test && s.ci_status === 'fail') {
+            ciBadge = `<span class="pill pill-reject">⊗ ${t('antiCheatBlocked')}</span>`;
+          } else if (s.ci_status === 'pass') {
+            ciBadge = `<span class="pill pill-verified">✓ ${t('ciPass')}</span>`;
+          } else if (s.ci_status === 'fail') {
+            ciBadge = `<span class="pill pill-reject">✕ ${t('ciFail')}</span>`;
+          } else if (s.ci_status === 'running') {
+            ciBadge = `<span class="pill pill-claimed">● ${t('ciRunning')}</span>`;
+          }
+          const stBadge =
+            s.state === 'merged'
+              ? `<span class="pill pill-verified">${t('merged')}</span>`
+              : s.state === 'closed'
+              ? `<span class="pill pill-muted">${t('closed')}</span>`
+              : `<span class="pill pill-open">${t('open')}</span>`;
+          const act = s.actor_id ? actorMap[s.actor_id] : null;
+          const actorTag = act
+            ? `<span style="color:${esc(act.color)};font-weight:700;">● ${esc(act.display_name)} (${act.kind === 'agent' ? 'AI' : 'Human'})</span>`
+            : `<span>@${esc(s.author)}</span>`;
+          const nodeChips = (s.milestone_ids || [])
+            .map(
+              (mid) =>
+                `<button class="dep-jump-btn jump-from-pr" data-repo="${esc(s.repo)}" data-node="${esc(mid)}" type="button">${esc(mid)}</button>`
+            )
+            .join('');
+
+          return `
+            <div class="feed-item">
+              <div class="feed-top">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="pill pill-open">${esc(s.track_code)} #${s.number}</span>
+                  ${nodeChips}
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  ${stBadge}
+                  ${s.ci_url ? `<a href="${esc(s.ci_url)}" target="_blank" rel="noopener">${ciBadge}</a>` : ciBadge}
+                </div>
+              </div>
+              <a class="feed-title" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>
+              <div class="feed-meta">
+                ${actorTag}
+                <span>${esc(s.head_branch || '')}</span>
+                <span>${esc(s.head_sha || '')}</span>
+                <span>${fmtTime(s.updated_at)}</span>
+              </div>
+            </div>`;
+        })
+        .join('');
+
+      subEl.querySelectorAll('.jump-from-pr').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const repo = btn.getAttribute('data-repo');
+          const mid = btn.getAttribute('data-node');
+          if (repo) state.activeTrack = repo;
+          if (mid) state.selectedId = mid;
+          state.isLiveStep = true;
+          renderTrackTabs();
+          renderDagScene(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // CI Runs
+    const runs = d.ci_runs || [];
+    document.getElementById('ci-count-badge').textContent = `${runs.length} runs`;
+    const ciBody = document.getElementById('ci-runs-body');
+    if (!runs.length) {
+      ciBody.innerHTML = `<tr><td colspan="6" class="muted center">${t('noRuns')}</td></tr>`;
+    } else {
+      ciBody.innerHTML = runs
+        .slice(0, 18)
+        .map(
+          (r) => `
+          <tr>
+            <td><span class="pill pill-open">${esc(r.track_code)}</span> <span class="muted mono">${esc(r.repo)}</span></td>
+            <td class="mono">${esc(r.branch)} <span class="muted">(${esc(r.event)})</span></td>
+            <td><a href="${esc(r.url)}" target="_blank" rel="noopener"><span class="mono">${esc(r.sha)}</span> · ${esc(r.title)}</a></td>
+            <td class="mono">@${esc(r.actor)}</td>
+            <td>${renderCiBadge(r)}</td>
+            <td class="mono muted">${fmtTime(r.updated_at)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+  }
+
+  function renderAll(refit) {
+    applyTheme();
+    applyStaticI18n();
+    renderTrackTabs();
+    renderAppendix();
+    renderDagScene(Boolean(refit));
+  }
+
+  // Timeline playback controls
+  function stopPlay() {
+    state.playing = false;
+    if (state.playTimer) clearInterval(state.playTimer);
+    state.playTimer = null;
+    const pbtn = document.getElementById('play-btn');
+    if (pbtn) pbtn.textContent = '▶';
+  }
+
+  function getCurrentMaxStep() {
+    const tr = (state.data && state.data.tracks || []).find((x) => x.id === state.activeTrack);
+    if (!tr) return 0;
+    const g = ensureTrackGraph(tr);
+    return Math.max(0, (g.events || []).length - 1);
+  }
+
+  function wireControls() {
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      state.theme = state.theme === 'paper' ? 'dark' : 'paper';
+      localStorage.setItem('math_arena_theme', state.theme);
+      applyTheme();
+    });
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('math_arena_lang', state.lang);
+      renderAll(false);
+    });
+
+    document.getElementById('frontier-toggle').addEventListener('click', (e) => {
+      state.frontierHighlight = !state.frontierHighlight;
+      e.currentTarget.classList.toggle('active', state.frontierHighlight);
+      renderDagScene(false);
+    });
+
+    document.getElementById('reductions-toggle').addEventListener('click', () => {
+      state.expandAllReductions = !state.expandAllReductions;
+      state.collapsedReductionNodes.clear();
+      applyStaticI18n();
+      renderDagScene(true);
+    });
+
+    document.getElementById('view-toggle').addEventListener('click', (e) => {
+      state.viewMode = state.viewMode === 'dag' ? 'list' : 'dag';
+      e.currentTarget.classList.toggle('active', state.viewMode === 'list');
+      applyStaticI18n();
+      renderDagScene(false);
+    });
+
+    document.getElementById('play-btn').addEventListener('click', () => {
+      const ms = getCurrentMaxStep();
+      if (state.playing) {
+        stopPlay();
+        return;
+      }
+      if (ms === 0) return;
+      if (state.step >= ms) state.step = 0;
+      state.isLiveStep = false;
+      state.playing = true;
+      document.getElementById('play-btn').textContent = '⏸';
+      renderDagScene(false);
+      state.playTimer = setInterval(() => {
+        const curMax = getCurrentMaxStep();
+        if (state.step < curMax) {
+          state.step += 1;
+          if (state.step >= curMax) state.isLiveStep = true;
+          renderDagScene(false);
+        } else {
+          stopPlay();
+        }
+      }, 1250);
+    });
+
+    document.getElementById('step-prev').addEventListener('click', () => {
+      stopPlay();
+      state.step = Math.max(0, state.step - 1);
+      state.isLiveStep = state.step >= getCurrentMaxStep();
+      renderDagScene(false);
+    });
+
+    document.getElementById('step-next').addEventListener('click', () => {
+      stopPlay();
+      const ms = getCurrentMaxStep();
+      state.step = Math.min(ms, state.step + 1);
+      state.isLiveStep = state.step >= ms;
+      renderDagScene(false);
+    });
+
+    document.getElementById('step-live').addEventListener('click', () => {
+      stopPlay();
+      state.step = getCurrentMaxStep();
+      state.isLiveStep = true;
+      renderDagScene(false);
+    });
+
+    document.getElementById('time-slider').addEventListener('input', (e) => {
+      stopPlay();
+      const ms = getCurrentMaxStep();
+      state.step = Number(e.target.value);
+      state.isLiveStep = state.step >= ms;
+      renderDagScene(false);
+    });
+
+    // Pan & Zoom
+    const wrap = document.getElementById('canvas-wrap');
+    let dragging = false;
+    let sx = 0;
+    let sy = 0;
+
+    wrap.addEventListener('mousedown', (e) => {
+      if (state.viewMode !== 'dag') return;
+      if (e.target.closest('button, a, .hud-stats, .track-ribbon, .hud-controls')) return;
+      dragging = true;
+      sx = e.clientX - state.tx;
+      sy = e.clientY - state.ty;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      state.tx = e.clientX - sx;
+      state.ty = e.clientY - sy;
+      applyViewportTransform();
+    });
+    window.addEventListener('mouseup', () => {
+      dragging = false;
+    });
+
+    wrap.addEventListener(
+      'wheel',
+      (e) => {
+        if (state.viewMode !== 'dag') return;
+        e.preventDefault();
+        const rect = wrap.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.09 : 0.92;
+        const nextScale = Math.min(2.2, Math.max(0.4, state.scale * factor));
+        const ratio = nextScale / state.scale;
+        state.tx = mx - (mx - state.tx) * ratio;
+        state.ty = my - (my - state.ty) * ratio;
+        state.scale = nextScale;
+        applyViewportTransform();
+      },
+      { passive: false }
+    );
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      state.scale = Math.min(2.2, state.scale * 1.15);
+      applyViewportTransform();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      state.scale = Math.max(0.4, state.scale / 1.15);
+      applyViewportTransform();
+    });
+    document.getElementById('zoom-fit').addEventListener('click', () => {
+      renderDagScene(true);
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.data && state.viewMode === 'dag') {
+        renderDagScene(true);
+      }
+    });
+  }
+
+  async function loadArena(isInitial) {
+    try {
+      const res = await fetch('/api/arena', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state.data = await res.json();
+      renderAll(Boolean(isInitial));
+    } catch (err) {
+      const el = document.getElementById('sync-status');
+      if (el) el.textContent = 'SYNCING';
+      console.error('Failed to fetch /api/arena:', err);
+    }
+  }
+
+  applyTheme();
+  applyStaticI18n();
+  wireControls();
+  loadArena(true);
+  setInterval(() => {
+    if (!state.playing) loadArena(false);
+  }, 45000);
+})();

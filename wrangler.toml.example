@@ -1,0 +1,10 @@
+# Copy to wrangler.toml (gitignored) and fill in your Cloudflare KV namespace ID
+# if you want to run `wrangler pages dev public` locally with KV bindings.
+
+name = "math-arena"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+[[kv_namespaces]]
+binding = "MATH_ARENA_KV"
+id = "your_kv_namespace_id_here"

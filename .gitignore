@@ -1,0 +1,17 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+wrangler.toml
+
+# Build / runtime caches
+.wrangler/
+.cache/
+__pycache__/
+*.py[cod]
+node_modules/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
