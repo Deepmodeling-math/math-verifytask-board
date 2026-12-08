@@ -184,10 +184,15 @@
   const initialViewParam = urlParams.get('view');
   const initialTrackParam = urlParams.get('track');
 
+  function normalizeTheme(val) {
+    return val === 'dark' ? 'dark' : 'light';
+  }
+
   const state = {
     lang: localStorage.getItem('math_arena_lang') || 'zh',
-    theme: localStorage.getItem('math_arena_theme') || 'paper',
+    theme: normalizeTheme(localStorage.getItem('math_arena_theme')),
     data: null,
+    rev: window.__ARENA_REV__ || '',
     activeTrack: initialTrackParam || 't0-ekr',
     selectedId: null,
     hoverId: null,
@@ -206,12 +211,29 @@
     layoutCache: new Map(),
     layoutEngine: 'ELKjs Worker',
     elk: null,
+    elkLoadPromise: null,
     layoutToken: 0,
   };
 
+  // Lazy-load ELKjs only when the user enters DAG mode (zero initial-load overhead)
+  function ensureElkScript() {
+    if (typeof window.ELK === 'function') return Promise.resolve(true);
+    if (state.elkLoadPromise) return state.elkLoadPromise;
+    state.elkLoadPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = '/static/vendor/elk-api.js?v=0.9.3';
+      s.async = true;
+      s.onload = () => resolve(typeof window.ELK === 'function');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return state.elkLoadPromise;
+  }
+
   // Initialize ELKjs Web Worker cleanly with automatic graceful fallback
-  function getElk() {
+  async function getElk() {
     if (state.elk !== null) return state.elk;
+    await ensureElkScript();
     if (typeof window.ELK === 'function') {
       try {
         state.elk = new window.ELK({ workerUrl: '/static/vendor/elk-worker.min.js?v=0.9.3' });
@@ -252,7 +274,10 @@
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     const btn = document.getElementById('theme-toggle');
-    if (btn) btn.textContent = state.theme === 'paper' ? 'Paper' : 'Dark';
+    if (btn) {
+      btn.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+      btn.setAttribute('aria-label', state.theme === 'dark' ? 'Theme: Dark' : 'Theme: Light');
+    }
   }
 
   function applyStaticI18n() {
@@ -461,7 +486,7 @@
     if (state.layoutCache.has(cacheKey)) {
       return state.layoutCache.get(cacheKey);
     }
-    const elk = getElk();
+    const elk = await getElk();
     if (!elk || !nodes.length) {
       const fb = computeFallbackLayout(nodes, edges);
       state.layoutCache.set(cacheKey, fb);
@@ -775,6 +800,17 @@
     });
   }
 
+  function updateTrackTabsScroll() {
+    const tabsEl = document.getElementById('track-tabs');
+    const prevBtn = document.getElementById('tabs-prev');
+    const nextBtn = document.getElementById('tabs-next');
+    if (!tabsEl || !prevBtn || !nextBtn) return;
+    const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+    const overflowing = maxScroll > 2;
+    prevBtn.classList.toggle('hidden', !overflowing || tabsEl.scrollLeft <= 2);
+    nextBtn.classList.toggle('hidden', !overflowing || tabsEl.scrollLeft >= maxScroll - 2);
+  }
+
   function renderTrackTabs() {
     const tabsEl = document.getElementById('track-tabs');
     const tracks = (state.data && state.data.tracks) || [];
@@ -787,7 +823,7 @@
         const mc = tr.milestone_counts || { done: 0, total: 0 };
         const active = tr.id === state.activeTrack ? 'active' : '';
         const shortName = tr.short_name || (tr.code === 'T0' ? 'EKR' : tr.code === 'T1' ? 'Goldbach' : tr.code === 'T2' ? 'Lattice Crypto' : tr.id);
-        return `<button class="tab-btn ${active}" data-track="${esc(tr.id)}" type="button">
+        return `<button class="tab-btn ${active}" data-track="${esc(tr.id)}" role="tab" aria-selected="${active ? 'true' : 'false'}" type="button">
           <span>${esc(tr.code)} · ${esc(shortName)}</span>
           <span class="tab-count">${mc.done}/${mc.total}</span>
         </button>`;
@@ -801,9 +837,63 @@
         state.selectedId = null;
         state.hoverId = null;
         renderTrackTabs();
+        renderPriorArtAppendix();
         renderDagScene(true);
       });
     });
+    const activeBtn = tabsEl.querySelector('.tab-btn.active');
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+    }
+    requestAnimationFrame(updateTrackTabsScroll);
+  }
+
+  function renderPriorArtAppendix() {
+    const secEl = document.getElementById('prior-art-section');
+    const gridEl = document.getElementById('prior-art-grid');
+    const badgeEl = document.getElementById('prior-art-badge');
+    const titleEl = document.getElementById('prior-art-title');
+    if (!secEl || !gridEl || !state.data) return;
+    const tracks = state.data.tracks || [];
+    const track = tracks.find((x) => x.id === state.activeTrack) || tracks[0];
+    const list = (track && track.community_prior_art) || [];
+    if (!list.length) {
+      secEl.classList.add('hidden');
+      return;
+    }
+    secEl.classList.remove('hidden');
+    const isZh = state.lang === 'zh';
+    if (titleEl) {
+      titleEl.textContent = isZh
+        ? `${track.code} · ${track.short_name} 社区已有 Lean 4 / Mathlib4 可复用进展`
+        : `${track.code} · ${track.short_name} Community Lean 4 / Mathlib4 Prior Art`;
+    }
+    if (badgeEl) {
+      badgeEl.textContent = isZh
+        ? `${list.length} 项公开参考 · 不计入本赛区提交`
+        : `${list.length} external references · excluded from arena score`;
+    }
+    gridEl.innerHTML = list
+      .map((pa) => {
+        const stText = isZh ? pa.status_zh || pa.status : pa.status_en || pa.status;
+        const pillCls = pa.status === 'verified' ? 'pill-verified' : pa.status === 'mathlib' ? 'pill-open' : 'pill-claimed';
+        const nodesStr = (pa.mapped_nodes || []).length ? `→ ${(pa.mapped_nodes || []).join(' / ')}` : '';
+        return `
+          <article class="prior-art-card">
+            <div class="prior-art-top">
+              <a class="mono" style="font-weight:700;font-size:12px;" href="${esc(pa.url)}" target="_blank" rel="noopener">${esc(pa.repo)} ↗</a>
+              <span class="pill ${pillCls}">${esc(stText)}</span>
+            </div>
+            <div class="prior-art-title">${esc(isZh ? pa.title_zh : pa.title_en)}</div>
+            <div class="prior-art-desc">${esc(isZh ? pa.reusable_zh : pa.reusable_en)}</div>
+            <div class="prior-art-meta">
+              <span>${esc(pa.toolchain || 'Lean 4')}</span>
+              ${pa.stars ? `<span>· ★ ${Number(pa.stars).toLocaleString()}</span>` : ''}
+              ${nodesStr ? `<span>· ${esc(nodesStr)}</span>` : ''}
+            </div>
+          </article>`;
+      })
+      .join('');
   }
 
   function renderDrawer(track, graph, snap, actorMap) {
@@ -1103,7 +1193,7 @@
         ? 'EXACT FWHT'
         : tcRaw.toUpperCase();
       if (edEl) edEl.textContent = `${fMeta.symbol} · ${tcLabel} · FORMAL PROOF FOLIO`;
-      if (fullLink) fullLink.href = `/folio.html?track=${encodeURIComponent(track.id)}`;
+      if (fullLink) fullLink.href = `/folio?track=${encodeURIComponent(track.id)}`;
 
       const fSvg = document.getElementById('folio-embed-svg');
       window.MathFolioRenderer.renderFolioTree(fSvg, {
@@ -1186,13 +1276,21 @@
     renderDrawer(track, graph, snap, actorMap);
     renderFallbackList(track, graph, snap, actorMap);
 
-    // Layout via ELKjs Web Worker
+    // Instant 0ms topological render first (prevents blank canvas while lazy ELKjs Worker downloads),
+    // then upgrade smoothly to ELKjs orthogonal layout once ready.
     const cacheKey = `${track.id}|${visibleNodes.map((n) => n.id).join(',')}|${visibleEdges.map((e) => `${e.from}>${e.to}`).join(',')}`;
     const token = ++state.layoutToken;
+    const badgeEl = document.getElementById('layout-engine-badge');
+    if (!state.layoutCache.has(cacheKey)) {
+      const quickLayout = computeFallbackLayout(visibleNodes, visibleEdges);
+      if (badgeEl) badgeEl.textContent = 'Topo → ELKjs…';
+      if (shouldRefit) fitViewToLayout(quickLayout);
+      drawSvgGraph(visibleNodes, visibleEdges, quickLayout, snap, actorMap);
+    }
+
     const layout = await computeElkLayout(cacheKey, visibleNodes, visibleEdges);
     if (token !== state.layoutToken) return; // superseded by newer render
 
-    const badgeEl = document.getElementById('layout-engine-badge');
     if (badgeEl) badgeEl.textContent = layout.engine;
 
     if (shouldRefit) {
@@ -1382,7 +1480,7 @@
     document.getElementById('kpi-ci').textContent = `${sum.ci_passed ?? 0} ✓ · ${sum.ci_rejected_or_failed ?? 0} ✕`;
     document.getElementById('kpi-authors').textContent = `${sum.actor_count ?? sum.contributor_count ?? 0} (${sum.agent_actor_count ?? 0} AI)`;
     document.getElementById('kpi-updated').textContent = `Updated ${fmtTime(d.generated_at)} UTC`;
-    document.getElementById('sync-status').textContent = `LIVE · ${(d.generated_at || '').slice(11, 16)} UTC`;
+    document.getElementById('sync-status').textContent = 'LIVE';
 
     // Leaderboard
     const lbBody = document.getElementById('leaderboard-body');
@@ -1394,9 +1492,7 @@
         .map((u) => {
           const isPgOnly = Array.isArray(u.channels) && u.channels.includes('playground') && !u.channels.includes('github');
           const initial = esc((u.login || '?').slice(0, 1).toUpperCase());
-          const avatarHtml = u.avatar_url
-            ? `<img class="avatar" src="${esc(u.avatar_url)}" alt="" loading="lazy" />`
-            : `<span class="avatar" style="display:inline-flex;align-items:center;justify-content:center;background:${esc(u.color || '#0284c7')};color:#fff;font-weight:700;font-size:11px;">${initial}</span>`;
+          const avatarHtml = `<span class="avatar" data-avatar-src="${esc(u.avatar_url || '')}" style="display:inline-flex;align-items:center;justify-content:center;background:${esc(u.color || '#0284c7')};color:#fff;font-weight:700;font-size:11px;overflow:hidden;">${initial}</span>`;
           const pgPill =
             (u.playground_attempts || 0) > 0
               ? `<span class="pill pill-open" title="Channel B Playground best score">PG ${u.playground_best_score || 0}/100</span>`
@@ -1420,6 +1516,29 @@
           </tr>`;
         })
         .join('');
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const holder = entry.target;
+              const src = holder.getAttribute('data-avatar-src');
+              obs.unobserve(holder);
+              if (!src) continue;
+              const img = new Image();
+              img.className = 'avatar';
+              img.alt = '';
+              img.decoding = 'async';
+              img.onload = () => holder.replaceWith(img);
+              img.src = src;
+            }
+          },
+          { rootMargin: '0px' }
+        );
+        lbBody.querySelectorAll('[data-avatar-src]').forEach((el) => {
+          if (el.getAttribute('data-avatar-src')) obs.observe(el);
+        });
+      }
     }
 
     // Submissions / PRs + Channel B Playground Attempts
@@ -1519,6 +1638,7 @@
           if (mid) state.selectedId = mid;
           state.isLiveStep = true;
           renderTrackTabs();
+          renderPriorArtAppendix();
           renderDagScene(true);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
@@ -1553,6 +1673,7 @@
     applyTheme();
     applyStaticI18n();
     renderTrackTabs();
+    renderPriorArtAppendix();
     renderAppendix();
     renderDagScene(Boolean(refit));
   }
@@ -1574,8 +1695,38 @@
   }
 
   function wireControls() {
+    const tabsEl = document.getElementById('track-tabs');
+    const prevBtn = document.getElementById('tabs-prev');
+    const nextBtn = document.getElementById('tabs-next');
+    if (tabsEl) {
+      tabsEl.addEventListener('scroll', updateTrackTabsScroll, { passive: true });
+      tabsEl.addEventListener(
+        'wheel',
+        (ev) => {
+          if (tabsEl.scrollWidth > tabsEl.clientWidth && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+            ev.preventDefault();
+            tabsEl.scrollLeft += ev.deltaY;
+          }
+        },
+        { passive: false }
+      );
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(updateTrackTabsScroll).observe(tabsEl);
+      }
+    }
+    if (prevBtn && tabsEl) {
+      prevBtn.addEventListener('click', () => {
+        tabsEl.scrollBy({ left: -200, behavior: 'smooth' });
+      });
+    }
+    if (nextBtn && tabsEl) {
+      nextBtn.addEventListener('click', () => {
+        tabsEl.scrollBy({ left: 200, behavior: 'smooth' });
+      });
+    }
+
     document.getElementById('theme-toggle').addEventListener('click', () => {
-      state.theme = state.theme === 'paper' ? 'dark' : 'paper';
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
       localStorage.setItem('math_arena_theme', state.theme);
       applyTheme();
       if (state.data && state.viewMode === 'folio') {
@@ -1721,6 +1872,7 @@
     });
 
     window.addEventListener('resize', () => {
+      updateTrackTabsScroll();
       if (state.data && state.viewMode === 'dag') {
         renderDagScene(true);
       }
@@ -1729,13 +1881,20 @@
 
   async function loadArena(isInitial) {
     try {
-      const res = await fetch('/api/arena', { cache: 'no-cache' });
+      const headers = {};
+      if (state.rev) headers['If-None-Match'] = `"${state.rev}"`;
+      const res = await fetch('/api/arena', { headers });
+      if (res.status === 304) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const etag = res.headers.get('ETag') || '';
+      if (etag) state.rev = etag.replace(/^W\/"|"$/g, '').replace(/^"/, '');
       state.data = await res.json();
       renderAll(Boolean(isInitial));
     } catch (err) {
-      const el = document.getElementById('sync-status');
-      if (el) el.textContent = 'SYNCING';
+      if (!state.data) {
+        const el = document.getElementById('sync-status');
+        if (el) el.textContent = 'SYNCING';
+      }
       console.error('Failed to fetch /api/arena:', err);
     }
   }
@@ -1743,7 +1902,12 @@
   applyTheme();
   applyStaticI18n();
   wireControls();
-  loadArena(true);
+  if (window.__ARENA_BOOTSTRAP__) {
+    state.data = window.__ARENA_BOOTSTRAP__;
+    renderAll(true);
+  } else {
+    loadArena(true);
+  }
   setInterval(() => {
     if (!state.playing) loadArena(false);
   }, 45000);

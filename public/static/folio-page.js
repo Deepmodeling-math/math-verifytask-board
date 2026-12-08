@@ -1,14 +1,29 @@
 (() => {
   'use strict';
 
+  function normalizeTheme(val) {
+    return val === 'dark' ? 'dark' : 'light';
+  }
+
   const params = new URLSearchParams(window.location.search);
   const state = {
     lang: params.get('lang') || localStorage.getItem('math_arena_lang') || 'zh',
+    theme: normalizeTheme(params.get('theme') || localStorage.getItem('math_arena_theme')),
     data: null,
+    rev: window.__ARENA_REV__ || '',
     activeTrack: params.get('track') || 't0-ekr',
     selectedId: params.get('node') || null,
     hoverId: null,
   };
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const btn = document.getElementById('folio-theme-btn');
+    if (btn) {
+      btn.textContent = state.theme === 'dark' ? 'Dark' : 'Light';
+      btn.setAttribute('aria-label', state.theme === 'dark' ? 'Theme: Dark' : 'Theme: Light');
+    }
+  }
 
   function getActorMap() {
     const map = {};
@@ -206,16 +221,30 @@
 
   async function loadArena() {
     try {
-      const res = await fetch('/api/arena', { cache: 'no-cache' });
+      const headers = {};
+      if (state.rev) headers['If-None-Match'] = `"${state.rev}"`;
+      const res = await fetch('/api/arena', { headers });
+      if (res.status === 304) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const etag = res.headers.get('ETag') || '';
+      if (etag) state.rev = etag.replace(/^W\/"|"$/g, '').replace(/^"/, '');
       state.data = await res.json();
       render();
     } catch (err) {
-      const titleEl = document.getElementById('folio-title');
-      if (titleEl) titleEl.textContent = `加载失败 (${err.message})`;
+      if (!state.data) {
+        const titleEl = document.getElementById('folio-title');
+        if (titleEl) titleEl.textContent = `加载失败 (${err.message})`;
+      }
       console.error('Folio loadArena error:', err);
     }
   }
+
+  document.getElementById('folio-theme-btn')?.addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('math_arena_theme', state.theme);
+    applyTheme();
+    render();
+  });
 
   document.getElementById('folio-lang-btn')?.addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
@@ -247,6 +276,12 @@
     }
   });
 
-  loadArena();
+  applyTheme();
+  if (window.__ARENA_BOOTSTRAP__) {
+    state.data = window.__ARENA_BOOTSTRAP__;
+    render();
+  } else {
+    loadArena();
+  }
   setInterval(loadArena, 45000);
 })();

@@ -25,6 +25,9 @@ if [[ -f "${ENV_FILE}" ]]; then
   set +a
 fi
 
+echo "=== 0. BUILD SELF-CONTAINED ZERO-WATERFALL HTML BUNDLES ==="
+python3 "${ROOT_DIR}/scripts/build.py"
+
 if [[ "${SKIP_SYNC}" -eq 0 ]]; then
   echo "=== 1. SYNC MATH ARENA KV SNAPSHOT ==="
   python3 "${ROOT_DIR}/scripts/sync_kv.py"

@@ -1,29 +1,42 @@
+import { getArenaPayload } from '../_arena_cache.js';
+
 const SEC_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Vary': 'Accept-Encoding',
 };
 
 const CACHE_CONTROL = 'public, max-age=15, s-maxage=30, stale-while-revalidate=120';
 
-export async function onRequestGet({ request, env }) {
-  const { value, metadata } = await env.MATH_ARENA_KV.getWithMetadata('arena.json', 'text');
-  if (!value) {
-    return new Response(JSON.stringify({ error: 'syncing' }), {
+async function handleArena({ request, env, waitUntil }, isHead) {
+  const t0 = Date.now();
+  const arena = await getArenaPayload(env, waitUntil);
+  if (!arena || !arena.value) {
+    return new Response(isHead ? null : JSON.stringify({ error: 'syncing' }), {
       status: 503,
       headers: { ...SEC_HEADERS, 'Cache-Control': 'no-store' },
     });
   }
-  const rev = (metadata && metadata.revision) || '';
-  const etag = rev ? `"${rev}"` : null;
-  if (etag && request.headers.get('If-None-Match') === etag) {
-    return new Response(null, {
-      status: 304,
-      headers: { ...SEC_HEADERS, ETag: etag, 'Cache-Control': CACHE_CONTROL },
-    });
+  const dur = Date.now() - t0;
+  const headers = {
+    ...SEC_HEADERS,
+    'Cache-Control': CACHE_CONTROL,
+    'X-Arena-Cache': arena.cacheStatus,
+    'Server-Timing': `arena;dur=${dur};desc="${arena.cacheStatus}"`,
+  };
+  if (arena.etag) headers.ETag = arena.etag;
+  if (arena.etag && request.headers.get('If-None-Match') === arena.etag) {
+    return new Response(null, { status: 304, headers });
   }
-  const headers = { ...SEC_HEADERS, 'Cache-Control': CACHE_CONTROL };
-  if (etag) headers.ETag = etag;
-  return new Response(value, { status: 200, headers });
+  return new Response(isHead ? null : arena.value, { status: 200, headers });
+}
+
+export async function onRequestGet(ctx) {
+  return handleArena(ctx, false);
+}
+
+export async function onRequestHead(ctx) {
+  return handleArena(ctx, true);
 }

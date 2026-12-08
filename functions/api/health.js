@@ -1,7 +1,9 @@
-export async function onRequestGet({ env }) {
-  const val = await env.MATH_ARENA_KV.get('health.json', 'text');
-  if (!val) {
-    return new Response(JSON.stringify({ status: 'syncing' }), {
+import { getHealthPayload } from '../_arena_cache.js';
+
+async function handleHealth({ env, waitUntil }, isHead) {
+  const hit = await getHealthPayload(env, waitUntil);
+  if (!hit || !hit.value) {
+    return new Response(isHead ? null : JSON.stringify({ status: 'syncing' }), {
       status: 503,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -9,12 +11,21 @@ export async function onRequestGet({ env }) {
       },
     });
   }
-  return new Response(val, {
+  return new Response(isHead ? null : hit.value, {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'public, max-age=10, s-maxage=15',
       'X-Content-Type-Options': 'nosniff',
+      'X-Arena-Cache': hit.cacheStatus,
     },
   });
+}
+
+export async function onRequestGet(ctx) {
+  return handleHealth(ctx, false);
+}
+
+export async function onRequestHead(ctx) {
+  return handleHealth(ctx, true);
 }

@@ -288,8 +288,10 @@
 
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
+    const priorArt = Array.isArray(track.community_prior_art) ? track.community_prior_art : [];
+    const hasPriorArt = priorArt.length > 0;
     const W = 980;
-    const H = 610;
+    const H = hasPriorArt ? 658 : 610;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
@@ -363,6 +365,12 @@
     const focusRelated = new Set();
     if (focusId) {
       focusRelated.add(focusId);
+      const focusPa = priorArt.find((p) => p.id === focusId);
+      if (focusPa) {
+        for (const mid of focusPa.mapped_nodes || []) {
+          focusRelated.add(mid);
+        }
+      }
       for (const e of graph.edges || []) {
         if (e.from === focusId) focusRelated.add(e.to);
         if (e.to === focusId) focusRelated.add(e.from);
@@ -902,11 +910,11 @@
     // 6. Bottom Footnote Caption (exact counterpart to "底层辅助模块 · 21 个 Lean 文件环环相扣")
     const footerCaption = svgEl('text', {
       x: rootX.toFixed(1),
-      y: '566',
+      y: '562',
       'text-anchor': 'middle',
       fill: dark ? '#b8ae9b' : '#584e3f',
       'font-family': 'var(--folio-serif)',
-      'font-size': '15.5',
+      'font-size': '15',
       'font-weight': '500',
       'letter-spacing': '0.04em',
     });
@@ -922,6 +930,180 @@
           : `底层精确代数校验模块 · ${metrics.fileCount} 项规约与互斥见证环环相扣`;
     }
     svg.appendChild(footerCaption);
+
+    // 7. Community Prior Art Reference Band (dashed archival shelf, strictly distinct from Arena submissions)
+    if (hasPriorArt) {
+      const paLayer = svgEl('g', { class: 'folio-layer-prior-art' });
+      const ruleY = 582;
+      paLayer.appendChild(
+        svgEl('line', {
+          x1: '44',
+          y1: ruleY,
+          x2: String(W - 44),
+          y2: ruleY,
+          stroke: dark ? 'rgba(206, 169, 98, 0.34)' : 'rgba(182, 148, 82, 0.45)',
+          'stroke-width': '1',
+          'stroke-dasharray': '4 4',
+        })
+      );
+
+      const bandLabel = svgEl('text', {
+        x: '48',
+        y: '601',
+        fill: colorByName('gold'),
+        'font-family': 'var(--folio-mono)',
+        'font-size': '10.2',
+        'font-weight': '700',
+        'letter-spacing': '0.07em',
+      });
+      bandLabel.textContent =
+        lang === 'en'
+          ? `COMMUNITY PRIOR ART (${priorArt.length}) · EXTERNAL LEAN 4 / MATHLIB4 REFERENCES (NOT ARENA SUBMISSIONS)`
+          : `社区已有可复用分支 (${priorArt.length}) · 外部 LEAN 4 / MATHLIB4 公开进展（仅供参考，不计入本赛区提交）`;
+      paLayer.appendChild(bandLabel);
+
+      const maxPerRow = Math.min(priorArt.length, 6);
+      const padX = 48;
+      const gap = 8;
+      const availW = W - padX * 2;
+      const pillW = Math.min(220, Math.floor((availW - gap * (maxPerRow - 1)) / maxPerRow));
+      const totalRowW = pillW * maxPerRow + gap * (maxPerRow - 1);
+      const startX = Math.round((W - totalRowW) / 2);
+      const pillY = 611;
+      const pillH = 34;
+
+      priorArt.slice(0, maxPerRow).forEach((pa, idx) => {
+        const px = startX + idx * (pillW + gap);
+        const isSel = selectedId === pa.id;
+        const isHov = hoverId === pa.id;
+        const badgeStroke =
+          pa.status === 'verified'
+            ? colorByName('green')
+            : pa.status === 'mathlib'
+            ? colorByName('blue')
+            : colorByName('gold');
+
+        // Draw subtle dashed reference arc to mapped Arena milestones when hovered or selected
+        if (isSel || isHov) {
+          for (const mid of pa.mapped_nodes || []) {
+            const targetPos = posMap[mid];
+            if (!targetPos) continue;
+            const sx = px + pillW / 2;
+            const sy = pillY;
+            const mx = (sx + targetPos.x) / 2;
+            const my = Math.min(sy, targetPos.y) + 90;
+            depArcsLayer.appendChild(
+              svgEl('path', {
+                d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${targetPos.x.toFixed(1)} ${(targetPos.y + 36).toFixed(1)}`,
+                class: 'folio-dep-arc',
+                stroke: badgeStroke,
+                'stroke-width': '1.4',
+                'stroke-dasharray': '3 4',
+              })
+            );
+          }
+        }
+
+        const g = svgEl('g', {
+          class: 'folio-prior-pill-svg',
+          tabindex: '0',
+          role: 'button',
+          'aria-label': `Community Prior Art ${pa.short_name}`,
+        });
+
+        g.appendChild(
+          svgEl('rect', {
+            x: px.toFixed(1),
+            y: pillY,
+            width: pillW.toFixed(1),
+            height: pillH,
+            rx: '4',
+            fill: isSel
+              ? dark
+                ? 'rgba(110, 152, 220, 0.18)'
+                : 'rgba(43, 71, 118, 0.12)'
+              : dark
+              ? 'rgba(21, 28, 42, 0.85)'
+              : 'rgba(251, 248, 240, 0.9)',
+            stroke: isSel || isHov ? badgeStroke : dark ? 'rgba(206, 169, 98, 0.42)' : 'rgba(182, 148, 82, 0.52)',
+            'stroke-width': isSel ? '1.6' : '1.05',
+            'stroke-dasharray': isSel ? 'none' : '3 2',
+          })
+        );
+
+        g.appendChild(
+          svgEl('circle', {
+            cx: (px + 10).toFixed(1),
+            cy: (pillY + 12).toFixed(1),
+            r: '3',
+            fill: badgeStroke,
+          })
+        );
+
+        const maxNameChars = Math.max(12, Math.floor((pillW - 24) / 6.6));
+        const nameTxt =
+          String(pa.short_name || pa.repo).length > maxNameChars
+            ? String(pa.short_name || pa.repo).slice(0, maxNameChars - 1) + '…'
+            : String(pa.short_name || pa.repo);
+
+        const t1 = svgEl('text', {
+          x: (px + 18).toFixed(1),
+          y: (pillY + 15).toFixed(1),
+          fill: inkColor,
+          'font-family': 'var(--folio-mono)',
+          'font-size': '10.2',
+          'font-weight': '700',
+        });
+        t1.textContent = nameTxt;
+        g.appendChild(t1);
+
+        const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
+        const mapStr = (pa.mapped_nodes || []).length ? `→ ${(pa.mapped_nodes || []).join('/')}` : '';
+        const subLineRaw = `${stText}${mapStr ? ' · ' + mapStr : ''}`;
+        const maxSubChars = Math.max(14, Math.floor((pillW - 14) / 5.9));
+        const subLine = subLineRaw.length > maxSubChars ? subLineRaw.slice(0, maxSubChars - 1) + '…' : subLineRaw;
+
+        const t2 = svgEl('text', {
+          x: (px + 9).toFixed(1),
+          y: (pillY + 28).toFixed(1),
+          fill: subInkColor,
+          'font-family': 'var(--folio-mono)',
+          'font-size': '9.2',
+          'font-weight': '500',
+        });
+        t2.textContent = subLine;
+        g.appendChild(t2);
+
+        const ttHead = `[Prior Art] ${pa.short_name} (${pa.repo})`;
+        const ttBody = `${lang === 'en' ? pa.title_en : pa.title_zh}\n${stText} · ${pa.toolchain || ''}`;
+
+        g.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onSelectNode(pa.id);
+        });
+        g.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            onSelectNode(pa.id);
+          }
+        });
+        g.addEventListener('mouseenter', (ev) => {
+          onHoverNode(pa.id);
+          onShowTooltip(ev, ttHead, ttBody);
+        });
+        g.addEventListener('mousemove', (ev) => {
+          onShowTooltip(ev, ttHead, ttBody);
+        });
+        g.addEventListener('mouseleave', () => {
+          onHoverNode(null);
+          onHideTooltip();
+        });
+
+        paLayer.appendChild(g);
+      });
+
+      svg.appendChild(paLayer);
+    }
   }
 
   function renderFolioSidebar(container, opts) {
@@ -939,7 +1121,81 @@
     if (!container || !track || !graph) return;
 
     const allNodes = graph.nodes || [];
-    const selectedNode = selectedId ? allNodes.find((n) => n.id === selectedId) : null;
+    const priorArt = Array.isArray(track.community_prior_art) ? track.community_prior_art : [];
+    const selectedPriorArt = selectedId ? priorArt.find((p) => p.id === selectedId) : null;
+    const selectedNode = selectedId && !selectedPriorArt ? allNodes.find((n) => n.id === selectedId) : null;
+
+    // Community Prior Art Inspector
+    if (selectedPriorArt) {
+      const pa = selectedPriorArt;
+      const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
+      const badgeCls = pa.status === 'verified' ? 'verified' : pa.status === 'mathlib' ? 'open' : 'claimed';
+      const mappedHtml = (pa.mapped_nodes || []).length
+        ? (pa.mapped_nodes || [])
+            .map((mid) => `<button class="folio-dep-chip" data-jump="${esc(mid)}" type="button">→ ${esc(mid)}</button>`)
+            .join('')
+        : `<span class="folio-insp-v">—</span>`;
+      const declsHtml = (pa.declarations || [])
+        .map((d) => `<div style="margin-bottom:3px;"><code>${esc(d)}</code></div>`)
+        .join('');
+      const extraLinksHtml = (pa.extra_links || [])
+        .map(
+          (lk) =>
+            `<a class="folio-action-link" href="${esc(lk.url)}" target="_blank" rel="noopener">${esc(lk.label)} ↗</a>`
+        )
+        .join('');
+
+      container.innerHTML = `
+        <div class="folio-ribbon inspector-mode">
+          <span>${lang === 'en' ? 'PRIOR ART' : '社区参考分支'} · ${esc(pa.id)}</span>
+          <button class="folio-back-btn" id="folio-back-overview" type="button">${lang === 'en' ? '← Scale' : '← 规模总览'}</button>
+        </div>
+        <div class="folio-insp-title">${esc(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
+        <div class="folio-insp-file">${esc(pa.repo || '')}</div>
+        <div>
+          <span class="folio-badge ${badgeCls}">${esc(stText)}</span>
+          ${pa.stars ? `<span class="folio-badge blocked">★ ${Number(pa.stars).toLocaleString()}</span>` : ''}
+        </div>
+        <div class="folio-prior-disclaimer">
+          ${
+            lang === 'en'
+              ? 'External open-source Lean 4 / Mathlib4 prior art curated for reuse. Not counted toward Arena verified milestones or leaderboard.'
+              : '外部公开社区 Lean 4 / Mathlib4 可复用参考进展，不计入本赛区已验真节点与排行榜成绩。'
+          }
+        </div>
+        <div class="folio-insp-sec">
+          <div class="folio-insp-sec-title">${lang === 'en' ? 'Reusable Highlights' : '可复用引理与进展摘要'}</div>
+          <div style="font-size:12px;color:var(--folio-ink-2);line-height:1.55;">${esc(lang === 'en' ? pa.reusable_en : pa.reusable_zh)}</div>
+        </div>
+        ${
+          declsHtml
+            ? `<div class="folio-insp-sec">
+                <div class="folio-insp-sec-title">${lang === 'en' ? 'Key Modules / Theorems' : '核心模块与定理'}</div>
+                <div style="font-family:var(--folio-mono);font-size:11px;color:var(--folio-ink-2);word-break:break-all;">${declsHtml}</div>
+              </div>`
+            : ''
+        }
+        <div class="folio-insp-sec">
+          <div class="folio-insp-sec-title">${lang === 'en' ? 'Metadata & Track Mapping' : '元数据与赛道映射'}</div>
+          <div class="folio-insp-kv"><span class="folio-insp-k">${lang === 'en' ? 'Toolchain' : '工具链'}</span><span class="folio-insp-v">${esc(pa.toolchain || 'Lean 4')}</span></div>
+          <div class="folio-insp-kv"><span class="folio-insp-k">${lang === 'en' ? 'Checked' : '核实日期'}</span><span class="folio-insp-v">${esc(pa.verified_date || '2026-12-08')}</span></div>
+          <div class="folio-insp-kv"><span class="folio-insp-k">${lang === 'en' ? 'Relevant To' : '对应本赛节点'}</span><div>${mappedHtml}</div></div>
+        </div>
+        <div class="folio-side-footer" style="margin-top:12px;">
+          <div class="folio-side-actions">
+            <a class="folio-action-link" href="${esc(pa.url)}" target="_blank" rel="noopener">GitHub Source ↗</a>
+            ${extraLinksHtml}
+          </div>
+        </div>
+      `;
+
+      const backBtn = container.querySelector('#folio-back-overview');
+      if (backBtn) backBtn.addEventListener('click', () => onSelectNode(null));
+      container.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => onSelectNode(btn.getAttribute('data-jump')));
+      });
+      return;
+    }
 
     if (!selectedNode) {
       const m = computeTrackMetrics(track, graph, snapshot);
@@ -989,6 +1245,30 @@
         ? `<a class="folio-action-link" href="${esc(dashboardHref)}">${lang === 'en' ? 'Full Dashboard' : '完整看板'}</a>`
         : '';
 
+      const priorArtHtml = priorArt.length
+        ? `<div class="folio-prior-sec">
+            <div class="folio-prior-head">
+              <span class="folio-prior-label">${lang === 'en' ? `Community Prior Art (${priorArt.length})` : `社区已有可复用分支 (${priorArt.length})`}</span>
+              <span class="folio-prior-note">${lang === 'en' ? 'External Ref' : '非本赛提交'}</span>
+            </div>
+            <div class="folio-prior-list">
+              ${priorArt
+                .map((pa) => {
+                  const tagCls = pa.status === 'verified' ? 'is-verified' : pa.status === 'mathlib' ? 'is-mathlib' : '';
+                  const stText = lang === 'en' ? pa.status_en || pa.status : pa.status_zh || pa.status;
+                  return `<button class="folio-prior-item" data-jump="${esc(pa.id)}" type="button">
+                    <div class="folio-prior-item-top">
+                      <span class="folio-prior-name">${esc(pa.short_name || pa.repo)}</span>
+                      <span class="folio-prior-tag ${tagCls}">${esc(stText)}</span>
+                    </div>
+                    <div class="folio-prior-sub">${esc(lang === 'en' ? pa.title_en : pa.title_zh)}</div>
+                  </button>`;
+                })
+                .join('')}
+            </div>
+          </div>`
+        : '';
+
       container.innerHTML = `
         <div class="folio-ribbon">${esc(ribbonTitle)}</div>
         <div class="folio-kpi-list">
@@ -1008,11 +1288,15 @@
             <div class="folio-kpi-sub">${esc(kpi3Sub)}</div>
           </div>
         </div>
+        ${priorArtHtml}
         <div class="folio-side-footer">
           <div class="folio-side-hint">${esc(hintText)}</div>
           <div class="folio-side-actions">${pgBtn}${repoBtn}${dashBtn}</div>
         </div>
       `;
+      container.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => onSelectNode(btn.getAttribute('data-jump')));
+      });
       return;
     }
 
