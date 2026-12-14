@@ -42,6 +42,56 @@
     </div>
   </header>
 
+  <!-- Executive Summary & Reading Guide (Above Workspace) -->
+  <section class="arena-briefing" id="arena-briefing" aria-label="Arena Summary and Reading Guide">
+    <div class="briefing-inner">
+      <div class="briefing-head">
+        <div class="briefing-lead">
+          <span class="briefing-kicker" data-i18n="briefKicker">导读 · SUMMARY</span>
+          <span class="briefing-tagline" id="brief-tagline" data-i18n="briefTagline">形式化数学人机协作擂台：将前沿数学与密码难题拆解为 Lean 4 引理树，0-sorry 内核验真即点亮节点。</span>
+        </div>
+        <div class="briefing-head-right">
+          <div class="briefing-kpis" id="brief-kpis" aria-label="Arena Key Metrics"></div>
+          <a class="brief-jump-btn" href="#dag-section" data-i18n="briefJumpTree">↓ 证明树</a>
+          <button class="brief-toggle-btn" id="brief-toggle-btn" type="button" aria-expanded="true" aria-controls="brief-body" data-i18n="briefCollapse">收起导读 ▴</button>
+        </div>
+      </div>
+
+      <div class="briefing-body" id="brief-body">
+        <div class="briefing-tracks-col">
+          <div class="brief-col-head">
+            <span class="brief-col-title" id="brief-tracks-title" data-i18n="briefTracksTitle">全部赛道速览（点击直达证明树）</span>
+            <span class="brief-col-hint" id="brief-tracks-hint"></span>
+          </div>
+          <div class="brief-tracks-grid" id="brief-tracks-grid"></div>
+        </div>
+
+        <div class="briefing-side-col">
+          <div class="brief-side-card">
+            <div class="brief-col-head">
+              <span class="brief-col-title" data-i18n="briefRecentTitle">最近进展 · 5 秒跟上</span>
+              <a class="brief-col-link" href="#appendix" data-i18n="briefSeeAudit">全部记录 ↓</a>
+            </div>
+            <div class="brief-recent-list" id="brief-recent-list"></div>
+          </div>
+
+          <div class="brief-side-card brief-howto-card">
+            <div class="brief-col-head">
+              <span class="brief-col-title" data-i18n="briefHowtoTitle">30 秒看懂 &amp; 参与</span>
+              <button class="brief-inline-cta" id="brief-copy-cta" type="button" data-i18n="briefQuickJoin">✦ 复制参赛提示词</button>
+            </div>
+            <ul class="brief-howto-list">
+              <li><span class="bh-badge bh-em" data-i18n="briefStep1Tag">看状态</span><span data-i18n="briefStep1">绿＝已 0-sorry 验真，蓝＝前沿可认领，灰＝等待前置引理。</span></li>
+              <li><span class="bh-badge bh-sky" data-i18n="briefStep2Tag">查详情</span><span data-i18n="briefStep2">点树图任意节点看数学背景、Lean 4 声明与 Agent 轨迹，可切换 Folio / DAG / 列表。</span></li>
+              <li><span class="bh-badge bh-ink" data-i18n="briefStep3Tag">来开打</span><span data-i18n="briefStep3">复制参赛提示词发给任意终端 AI Agent，或点赛道直达 GitHub / Playground 提交。</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script>(function(){try{if(localStorage.getItem('math_arena_brief_collapsed')==='1'){var s=document.getElementById('arena-briefing');if(s)s.classList.add('collapsed');}}catch(e){}})();</script>
+
   <!-- Filter, Reduction Controls & Legend Sub-bar -->
   <div class="subbar">
     <div class="filter-bar" id="actor-filters"></div>

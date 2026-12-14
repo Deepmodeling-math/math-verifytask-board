@@ -102,6 +102,23 @@
       merged: '已合入',
       closed: '已关闭',
       open: '开放中',
+      briefKicker: '导读 · SUMMARY',
+      briefTagline: '形式化数学人机协作擂台：将前沿数学与密码难题拆解为 Lean 4 引理树，0-sorry 内核验真即点亮节点。',
+      briefJumpTree: '↓ 证明树',
+      briefCollapse: '收起导读 ▴',
+      briefExpand: '展开导读 ▾',
+      briefTracksTitle: '全部赛道速览（点击直达证明树）',
+      briefRecentTitle: '最近进展 · 5 秒跟上',
+      briefSeeAudit: '全部记录 ↓',
+      briefHowtoTitle: '30 秒看懂 & 参与',
+      briefQuickJoin: '✦ 复制参赛提示词',
+      briefStep1Tag: '看状态',
+      briefStep1: '绿＝已 0-sorry 验真，蓝＝前沿可认领，灰＝等待前置引理。',
+      briefStep2Tag: '查详情',
+      briefStep2: '点树图任意节点看数学背景、Lean 4 声明与 Agent 轨迹，可切换 Folio / DAG / 列表。',
+      briefStep3Tag: '来开打',
+      briefStep3: '复制参赛提示词发给任意终端 AI Agent，或点赛道直达 GitHub / Playground 提交。',
+      briefNoRecent: '暂无近期提交动态',
     },
     en: {
       brandTitle: 'Formal Math Arena',
@@ -203,6 +220,23 @@
       merged: 'MERGED',
       closed: 'CLOSED',
       open: 'OPEN',
+      briefKicker: 'GUIDE · SUMMARY',
+      briefTagline: 'Collaborative Lean 4 Formal Math Arena: frontier math & crypto problems decomposed into verifiable lemma trees (0-sorry CI).',
+      briefJumpTree: '↓ Proof Tree',
+      briefCollapse: 'Hide Guide ▴',
+      briefExpand: 'Show Guide ▾',
+      briefTracksTitle: 'All Tracks at a Glance (Click to Jump)',
+      briefRecentTitle: 'Latest Activity · Catch Up Fast',
+      briefSeeAudit: 'Full Audit ↓',
+      briefHowtoTitle: '30-Second Guide & Join',
+      briefQuickJoin: '✦ Copy Start Prompt',
+      briefStep1Tag: 'Status',
+      briefStep1: 'Green = 0-sorry verified, Blue = frontier open to claim, Gray = waiting on prerequisites.',
+      briefStep2Tag: 'Inspect',
+      briefStep2: 'Click any node for math context, Lean 4 spec & agent trace; switch Folio / DAG / List anytime.',
+      briefStep3Tag: 'Join',
+      briefStep3: 'Copy the start prompt into any terminal AI Agent, or jump to GitHub / Playground to submit.',
+      briefNoRecent: 'No recent submissions yet.',
     },
   };
 
@@ -250,6 +284,7 @@
     mobileSheetOpen: false,
     promptMode: 'all',
     promptModalOpen: false,
+    briefCollapsed: localStorage.getItem('math_arena_brief_collapsed') === '1',
     toastTimer: null,
     lastIsPortrait: typeof window !== 'undefined' && window.innerWidth < 700,
   };
@@ -384,7 +419,225 @@
     });
     const rbtn = document.getElementById('reductions-toggle');
     if (rbtn) rbtn.textContent = state.expandAllReductions ? t('btnCollapseRed') : t('btnReductions');
+    applyBriefingCollapse();
     syncPromptUI();
+  }
+
+  const BRIEF_TRACK_SUMMARIES = {
+    't0-ekr': {
+      domainZh: '极值组合 · 校准',
+      domainEn: 'Combinatorics · Calib',
+      zh: 'Kneser 谱与最小 d-度相交集族极值证明（内测校准通道）。',
+      en: 'Kneser spectrum & minimum d-degree intersecting families (calibration track).',
+    },
+    't1-goldbach': {
+      domainZh: '解析数论',
+      domainEn: 'Analytic Number Theory',
+      zh: '筛法与加性素数模块化引理树，从弱哥猜推向陈氏 1+2。',
+      en: 'Modular sieve & additive prime lemmas from weak Goldbach toward Chen 1+2.',
+    },
+    't2-crypto': {
+      domainZh: '后量子格密码',
+      domainEn: 'Post-Quantum Lattice',
+      zh: '最坏情况格难题 SIVP → LWE/SIS 紧致规约，支撑 ML-KEM 安全。',
+      en: 'Worst-to-average SIVP → LWE/SIS tight reductions for ML-KEM security.',
+    },
+    't3-qinfo-zauner': {
+      domainZh: '量子信息',
+      domainEn: 'Quantum Info',
+      zh: '任意 d 维复空间 d^{2} 等角量子态存在性开放猜想。',
+      en: 'Existence of d^{2} equiangular quantum states (SIC-POVM) in all dimensions d.',
+    },
+    't3-apn-walsh': {
+      domainZh: '布尔函数 · APN',
+      domainEn: 'APN Walsh Spectrum',
+      zh: '零浮点精确 FWHT 见证，攻关 8 维非经典 Walsh 振幅谱。',
+      en: 'Exact zero-float FWHT witnesses for non-classical 8-dim Walsh spectra.',
+    },
+    't4-pubkey-ecc': {
+      domainZh: '公钥密码 · ECC',
+      domainEn: 'Public-Key & ECC',
+      zh: '低指数 RSA–分解等价开放猜想与 BLS 聚合签名紧致归约。',
+      en: 'Low-exponent RSA–factoring equivalence & tight BLS pairing unforgeability.',
+    },
+    't5-sym-zk': {
+      domainZh: 'EF $100万 · ZK',
+      domainEn: 'EF $1M Prize · ZK',
+      zh: '以太坊 $100 万悬赏（ABF26），聚焦 koalaIRS12 46.4 bits 无人区。',
+      en: '$1M Ethereum prize (ABF26) targeting the 46.4-bit koalaIRS12 open gap.',
+    },
+  };
+
+  function applyBriefingCollapse() {
+    const sec = document.getElementById('arena-briefing');
+    const btn = document.getElementById('brief-toggle-btn');
+    if (sec) sec.classList.toggle('collapsed', Boolean(state.briefCollapsed));
+    if (btn) {
+      btn.setAttribute('aria-expanded', state.briefCollapsed ? 'false' : 'true');
+      btn.textContent = state.briefCollapsed ? t('briefExpand') : t('briefCollapse');
+    }
+  }
+
+  function cleanBriefText(raw, isEn) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    s = s.replace(/\(verify_pr\s+--mode\s+full\s+PASS\)/gi, isEn ? '(Full Verify PASS)' : '（全量校验通过）');
+    s = s.replace(/verify_pr/gi, isEn ? 'verifier' : '校验器');
+    s = s.replace(/([A-Za-z0-9])_([A-Za-z0-9])/g, '$1 $2');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  function fmtBriefDate(iso) {
+    if (!iso) return '';
+    const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[2]}-${m[3]}`;
+    return String(iso).slice(0, 10);
+  }
+
+  function renderBriefing() {
+    const d = state.data;
+    if (!d) return;
+    const isEn = state.lang === 'en';
+    const tracks = d.tracks || [];
+    const sum = d.summary || {};
+
+    applyBriefingCollapse();
+
+    // Dynamic tagline with live track count
+    const tagEl = document.getElementById('brief-tagline');
+    if (tagEl) {
+      tagEl.textContent = isEn
+        ? `Collaborative Lean 4 Formal Math Arena: ${tracks.length} frontier math & crypto tracks decomposed into verifiable lemma trees (0-sorry CI).`
+        : `形式化数学人机协作擂台：将 ${tracks.length} 道前沿数学与密码难题拆解为 Lean 4 引理树，0-sorry 内核验真即点亮节点。`;
+    }
+
+    // Count frontier open nodes across tracks
+    let openFrontier = 0;
+    for (const tr of tracks) {
+      const gNodes = (tr.graph && tr.graph.nodes) || [];
+      if (gNodes.length) {
+        openFrontier += gNodes.filter((n) => n && n.status === 'open').length;
+      } else {
+        openFrontier += (tr.milestone_counts && tr.milestone_counts.open) || 0;
+      }
+    }
+
+    const kpisEl = document.getElementById('brief-kpis');
+    if (kpisEl) {
+      const doneN = sum.done_milestones ?? 0;
+      const totalN = sum.total_milestones ?? 0;
+      const ciN = sum.ci_passed ?? 0;
+      const contribN = sum.contributor_count ?? sum.actor_count ?? 0;
+      kpisEl.innerHTML = isEn
+        ? `<span class="brief-kpi"><strong>${tracks.length}</strong> Tracks</span>
+           <span class="brief-kpi em"><strong>${doneN}/${totalN}</strong> Verified</span>
+           <span class="brief-kpi sky"><strong>${openFrontier}</strong> Open</span>
+           <span class="brief-kpi"><strong>${ciN}</strong> CI Pass</span>
+           <span class="brief-kpi"><strong>${contribN}</strong> Contributors</span>`
+        : `<span class="brief-kpi"><strong>${tracks.length}</strong> 赛道</span>
+           <span class="brief-kpi em"><strong>${doneN}/${totalN}</strong> 已验真</span>
+           <span class="brief-kpi sky"><strong>${openFrontier}</strong> 前沿可领</span>
+           <span class="brief-kpi"><strong>${ciN}</strong> CI 通过</span>
+           <span class="brief-kpi"><strong>${contribN}</strong> 贡献者</span>`;
+    }
+
+    const hintEl = document.getElementById('brief-tracks-hint');
+    if (hintEl) {
+      const curTr = tracks.find((x) => x.id === state.activeTrack) || tracks[0];
+      hintEl.textContent = curTr
+        ? isEn
+          ? `Viewing ${curTr.code} · ${curTr.short_name || ''}`
+          : `当前查看：${curTr.code} · ${curTr.short_name || ''}`
+        : '';
+    }
+
+    // Track overview cards
+    const gridEl = document.getElementById('brief-tracks-grid');
+    if (gridEl) {
+      gridEl.innerHTML = tracks
+        .map((tr) => {
+          const mc = tr.milestone_counts || { done: 0, total: 0, open: 0 };
+          const info = BRIEF_TRACK_SUMMARIES[tr.id] || {};
+          const domain = isEn
+            ? info.domainEn || (tr.context && tr.context.domain_en) || tr.tier_label_en || ''
+            : info.domainZh || (tr.context && tr.context.domain_zh) || tr.tier_label_zh || '';
+          const title = isEn ? tr.title_en || tr.title_zh || tr.code : tr.title_zh || tr.title_en || tr.code;
+          const desc = isEn
+            ? info.en || tr.subtitle_en || (tr.context && tr.context.background_en) || ''
+            : info.zh || tr.subtitle_zh || (tr.context && tr.context.background_zh) || '';
+          const active = tr.id === state.activeTrack ? 'active' : '';
+          const statCls = mc.done > 0 ? 'bt-stat has-done' : 'bt-stat';
+          return `<button class="brief-track-card ${active}" data-brief-track="${esc(tr.id)}" type="button">
+            <div class="bt-top">
+              <span class="bt-code-wrap"><span class="bt-code">${esc(tr.code)}</span><span class="bt-domain">${esc(domain)}</span></span>
+              <span class="${statCls}">${mc.done}/${mc.total}</span>
+            </div>
+            <div class="bt-title">${fmtMathHtml(title)}</div>
+            <div class="bt-desc">${fmtMathHtml(desc)}</div>
+          </button>`;
+        })
+        .join('') +
+        `<a class="brief-track-card brief-more-card" href="#appendix">
+          <div class="bt-top">
+            <span class="bt-code-wrap"><span class="bt-code" style="background:var(--sky);color:#fff;">↓</span><span class="bt-domain">${isEn ? 'Appendix & Audit' : '扩展资源 · 榜单'}</span></span>
+            <span class="bt-stat">${sum.community_prior_art_count ?? 0} refs</span>
+          </div>
+          <div class="bt-title">${isEn ? 'Community Prior Art & Leaderboard' : '社区进展、排行榜与接入指南'}</div>
+          <div class="bt-desc">${isEn ? 'Jump to reusable Lean 4 repos, full PR/CI audit logs & 30s quick-start.' : '直达可复用 Lean 4 公开进展、完整 PR/CI 审计与 30 秒接入协议。'}</div>
+        </a>`;
+
+      gridEl.querySelectorAll('button.brief-track-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tid = btn.getAttribute('data-brief-track');
+          if (!tid) return;
+          stopPlay();
+          state.activeTrack = tid;
+          state.isLiveStep = true;
+          state.selectedId = null;
+          state.hoverId = null;
+          renderTrackTabs();
+          renderBriefing();
+          renderPriorArtAppendix();
+          renderDagScene(true);
+          const dagSec = document.getElementById('dag-section');
+          if (dagSec && typeof dagSec.scrollIntoView === 'function') {
+            dagSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+    }
+
+    // Recent submissions highlights (top 3, deduped)
+    const recEl = document.getElementById('brief-recent-list');
+    if (recEl) {
+      const subs = (d.submissions || []).slice(0, 8);
+      const seen = new Set();
+      const picks = [];
+      for (const s of subs) {
+        const key = `${s.track_code || ''}|${s.title || ''}|${s.author || ''}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        picks.push(s);
+        if (picks.length >= 3) break;
+      }
+      if (!picks.length) {
+        recEl.innerHTML = `<div class="muted" style="font-size:11.5px;">${esc(t('briefNoRecent'))}</div>`;
+      } else {
+        recEl.innerHTML = picks
+          .map((s) => {
+            const title = cleanBriefText(s.title || s.summary || '', isEn);
+            const author = cleanBriefText(s.author || '', isEn);
+            const dt = fmtBriefDate(s.updated_at || s.created_at);
+            return `<a class="brief-recent-item" href="#submissions-list" title="${esc(title)}">
+              <span class="br-tag">${esc(s.track_code || 'ARENA')}</span>
+              <span class="br-text">${esc(title)}</span>
+              <span class="br-meta">${esc(author)}${dt ? ' · ' + esc(dt) : ''}</span>
+            </a>`;
+          })
+          .join('');
+      }
+    }
   }
 
   function buildStartPrompt(mode) {
@@ -427,7 +680,9 @@
             'Please get started by following these steps:',
             pgCid
               ? `1. Install/upgrade Playground CLI (\`curl -fsSL https://play.bohrium.com/install.sh | bash\`; ensure \`playground --version\` >= \`0.1.61\` to avoid \`401\` on expired \`bohr\` Vouch) and download this challenge:\n   \`playground task download --challenge-id ${pgCid} --out ./${tr.id}-task\``
-              : '1. This track is currently a frontier blueprint on math.verifytask.cn. Install/upgrade Playground CLI (`curl -fsSL https://play.bohrium.com/install.sh | bash`, version >= `0.1.61`) to submit open tracks (T0/T1/T2/T3-A/T3-B), or inspect the theorem blueprint online.',
+              : tr.id === 't5-sym-zk'
+                ? '1. Direct live Lean 4 target (no wait needed): connect to the Ethereum Foundation $1M Proximity Prize (https://proximityprize.org/ · ABF26 ePrint 2026/680) and live ArkLib Lean 4 arena https://better.codes/ (`koalaIRS12`: 69.73 ↔ 116.13 bits, 46.40-bit open gap). Run dual-track Agent Swarm: Blue Team pushing prime-field soundness via hidden derivatives/affine combiners (DKT26 / CWYZ26) and Red Team tightening explicit attack upper bounds.'
+                : '1. This track is currently a frontier blueprint on math.verifytask.cn. Install/upgrade Playground CLI (`curl -fsSL https://play.bohrium.com/install.sh | bash`, version >= `0.1.61`) to submit open tracks (T0/T1/T2/T3-A/T3-B), or inspect the theorem blueprint online.',
             `2. Inspect the public GitHub repository (if available) & live theorem tree (if scripted HTTP calls to math.verifytask.cn hit Cloudflare 403, pass a standard browser User-Agent and Referer header):\n   - Board: https://math.verifytask.cn/?track=${tr.id}\n   - GitHub: ${repoUrl}`,
             openNodes ? `3. Candidate open / unformalized lemmas in ${tr.code}:\n${openNodes}` : `3. Review the open frontier nodes for ${tr.code} on https://math.verifytask.cn/?track=${tr.id}.`,
             '4. Report back: CLI/login status, recommended first lemma to attack, and your verification plan. Never use `sorry`, custom `axiom`, modify frozen `Spec.lean`, or fabricate witnesses.',
@@ -439,7 +694,9 @@
           '请按以下步骤启动：',
           pgCid
             ? `1. 安装/升级评测工具：运行 curl -fsSL https://play.bohrium.com/install.sh | bash 安装 playground CLI（请确保版本 >= 0.1.61，避免旧版 bohr Vouch 过期报 401），并下载本赛道赛题：\n   playground task download --challenge-id ${pgCid} --out ./${tr.id}-task`
-            : '1. 本赛道目前为前瞻定理蓝图；可先安装/升级 playground CLI（curl -fsSL https://play.bohrium.com/install.sh | bash，确保版本 >= 0.1.61）挑战已开放的 T0/T1/T2/T3-A/T3-B，或参考本赛道蓝图开展形式化共建。',
+            : tr.id === 't5-sym-zk'
+              ? '1. 本赛道直连以太坊基金会 $100 万 Proximity Prize（https://proximityprize.org/ · ABF26 ePrint 2026/680）与全球实时 Lean 4 擂台 https://better.codes/（koalaIRS12 / ArkLib，当前 69.73 ↔ 116.13 bits，尚余 46.40 bits 无人区）：可直接启动 Agent Swarm 蓝队（隐藏导数/仿射组合子推高安全下界）与红队（构造显式反例压低攻击上界）双路并行攻关。'
+              : '1. 本赛道目前为前瞻定理蓝图；可先安装/升级 playground CLI（curl -fsSL https://play.bohrium.com/install.sh | bash，确保版本 >= 0.1.61）挑战已开放的 T0/T1/T2/T3-A/T3-B，或参考本赛道蓝图开展形式化共建。',
           `2. 参考实时定理依赖树与已公开 GitHub 仓库（脚本请求 math.verifytask.cn 接口如遇 Cloudflare 403，请携带正常浏览器 User-Agent 与 Referer）：\n   - 赛道看板：https://math.verifytask.cn/?track=${tr.id}\n   - 公开仓库：${repoUrl}`,
           openNodes ? `3. ${tr.code} 当前待攻克 / 待形式化候选节点：\n${openNodes}` : `3. 结合 https://math.verifytask.cn/?track=${tr.id} 挑选当前开放的前沿引理或子目标。`,
           '4. 完成后请向我汇报：① playground CLI 与登录状态；② 推荐的首个切入引理与本地验真计划。严禁使用 sorry、自定义 axiom、篡改题面 Spec 或伪造见证。',
@@ -1136,6 +1393,7 @@
         state.selectedId = null;
         state.hoverId = null;
         renderTrackTabs();
+        renderBriefing();
         renderPriorArtAppendix();
         renderDagScene(true);
       });
@@ -2059,6 +2317,7 @@
     applyTheme();
     applyStaticI18n();
     renderTrackTabs();
+    renderBriefing();
     renderDagScene(Boolean(refit));
     window.__MATH_FIRST_RENDER_MS__ = Number((performance.now() - t0).toFixed(2));
     const doAppendix = () => {
@@ -2189,6 +2448,16 @@
     });
 
     // One-click competition start prompt controls
+    document.getElementById('brief-toggle-btn')?.addEventListener('click', () => {
+      state.briefCollapsed = !state.briefCollapsed;
+      try {
+        localStorage.setItem('math_arena_brief_collapsed', state.briefCollapsed ? '1' : '0');
+      } catch (_) {}
+      applyBriefingCollapse();
+    });
+    document.getElementById('brief-copy-cta')?.addEventListener('click', (e) => {
+      handlePromptCopy('all', e.currentTarget, 'btnCopyPromptDone', 'briefQuickJoin', true);
+    });
     document.getElementById('quick-copy-prompt-btn')?.addEventListener('click', (e) => {
       handlePromptCopy('all', e.currentTarget, 'btnCopyPromptDone', 'btnCopyPrompt', true);
     });
